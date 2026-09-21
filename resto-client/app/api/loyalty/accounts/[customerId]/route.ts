@@ -1,0 +1,32 @@
+/**
+ * @module loyalty
+ * @path /api/loyalty/accounts/{customerId}
+ * @method GET
+ * @summary Get a customer's loyalty account (auto-creates if missing)
+ *
+ * @response 200 { success: true, data: LoyaltyAccountDTO }
+ *
+ * @since 2026-09-21
+ */
+import { z } from "zod"
+
+import { prisma } from "@/lib/prisma"
+
+import { ok, withApi, NotFoundError } from "../../../_shared"
+import { parseParams } from "../../../_shared/validate"
+
+const paramsSchema = z.object({ customerId: z.string().min(1) })
+
+export const GET = withApi(async (_req, ctx) => {
+  const { customerId } = await parseParams(ctx, paramsSchema)
+  const customer = await prisma.customer.findUnique({ where: { id: customerId } })
+  if (!customer) throw new NotFoundError("Customer", customerId)
+  const row =
+    (await prisma.loyaltyAccount.findUnique({ where: { customerId } })) ??
+    (await prisma.loyaltyAccount.create({ data: { customerId } }))
+  return ok({
+    ...row,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  })
+})
