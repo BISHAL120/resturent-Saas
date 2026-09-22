@@ -2,9 +2,12 @@
  * @module menu-items
  * @path /api/menu/items/{itemId}/prices
  * @method GET
- * @summary List all prices (per channel) for a menu item
+ * @summary List all prices (per channel) for a menu item — public storefront method
  *
- * @since 2026-09-21
+ * NOTE: This GET stays public. Storefronts render prices per channel
+ * (dine_in / pickup / etc.) before login.
+ *
+ * @since 2026-09-21 (migrated split per-method 2026-09-22)
  */
 import { z } from "zod"
 
@@ -35,15 +38,25 @@ export const GET = withApi(async (_req, ctx) => {
  * @module menu-items
  * @path /api/menu/items/{itemId}/prices
  * @method POST
- * @summary Add a new price row (channel-specific or scheduled)
+ * @summary Add a new price row (channel-specific or scheduled) — staff only
+ *
+ * @auth Better Auth session required; the menu item must belong to a menu
+ *       whose branch is in the active organization.
  *
  * @body { channel: "dine_in"|"pickup"|"delivery"|"online", amount: number,
  *         currency?: string, effectiveFrom?: string, effectiveTo?: string }
  *
  * @response 201 { success: true, data: PriceDTO }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
  *
- * @since 2026-09-21
+ * @since 2026-09-21 (migrated split per-method 2026-09-22)
  */
+import {
+  withTenant,
+  assertMenuItemInTenant,
+} from "../../../../_shared"
+
 const bodySchema = z.object({
   channel: z.enum(["dine_in", "pickup", "delivery", "online"]).default("dine_in"),
   amount: z.number().int().min(0),
@@ -52,30 +65,33 @@ const bodySchema = z.object({
   effectiveTo: z.string().datetime().optional(),
 })
 
-export const POST = withApi(async (req, ctx) => {
-  const { itemId } = await parseParams(ctx, paramsSchema)
-  const body = await req.json().catch(() => ({}))
-  const data = bodySchema.parse(body)
-  const row = await prisma.price.create({
-    data: {
-      menuItemId: itemId,
-      channel: data.channel,
-      amount: data.amount,
-      currency: data.currency,
-      effectiveFrom: data.effectiveFrom ? new Date(data.effectiveFrom) : undefined,
-      effectiveTo: data.effectiveTo ? new Date(data.effectiveTo) : undefined,
-    },
-  })
-  return Response.json(
-    {
-      success: true,
+export const POST = withApi(
+  withTenant(async (req, ctx) => {
+    const { itemId } = await parseParams(ctx, paramsSchema)
+    await assertMenuItemInTenant(ctx.tenant, prisma, itemId)
+    const body = await req.json().catch(() => ({}))
+    const data = bodySchema.parse(body)
+    const row = await prisma.price.create({
       data: {
-        ...row,
-        effectiveFrom: row.effectiveFrom.toISOString(),
-        effectiveTo: row.effectiveTo?.toISOString() ?? null,
-        createdAt: row.createdAt.toISOString(),
+        menuItemId: itemId,
+        channel: data.channel,
+        amount: data.amount,
+        currency: data.currency,
+        effectiveFrom: data.effectiveFrom ? new Date(data.effectiveFrom) : undefined,
+        effectiveTo: data.effectiveTo ? new Date(data.effectiveTo) : undefined,
       },
-    },
-    { status: 201 },
-  )
-})
+    })
+    return Response.json(
+      {
+        success: true,
+        data: {
+          ...row,
+          effectiveFrom: row.effectiveFrom.toISOString(),
+          effectiveTo: row.effectiveTo?.toISOString() ?? null,
+          createdAt: row.createdAt.toISOString(),
+        },
+      },
+      { status: 201 },
+    )
+  }),
+)

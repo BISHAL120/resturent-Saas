@@ -2,50 +2,71 @@
  * @module categories
  * @path /api/menus/{menuId}/categories
  * @method GET
- * @summary List categories in a menu (ordered)
+ * @summary List categories in a menu (ordered) — tenant-scoped
  *
- * @since 2026-09-21
+ * @auth Better Auth session required; the menu's branch must belong to
+ *       the active organization.
+ *
+ * @response 200 { success: true, data: { items: CategoryDTO[], nextCursor: string|null } }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
+ *
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
 import { z } from "zod"
 
 import { prisma } from "@/lib/prisma"
 
-import { ok, withApi, NotFoundError } from "../../../_shared"
+import {
+  ok,
+  withApi,
+  withTenant,
+  assertBranchChildInTenant,
+} from "../../../_shared"
 import { parseParams, parseQuery } from "../../../_shared/validate"
 import { paginationSchema, buildNextCursor } from "../../../_shared/pagination"
 
 const paramsSchema = z.object({ menuId: z.string().min(1) })
 const querySchema = paginationSchema
 
-export const GET = withApi(async (req, ctx) => {
-  const { menuId } = await parseParams(ctx, paramsSchema)
-  const q = parseQuery(req, querySchema)
-  const menu = await prisma.menu.findUnique({ where: { id: menuId } })
-  if (!menu) throw new NotFoundError("Menu", menuId)
-  const rows = await prisma.category.findMany({
-    where: { menuId },
-    take: q.limit + 1,
-    ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
-    orderBy: [{ position: "asc" }, { name: "asc" }],
-  })
-  return ok({
-    items: rows.slice(0, q.limit).map(serialize),
-    nextCursor: buildNextCursor(rows, q.limit),
-  })
-})
+export const GET = withApi(
+  withTenant(async (req, ctx) => {
+    const { menuId } = await parseParams(ctx, paramsSchema)
+    await assertBranchChildInTenant(ctx.tenant, prisma, {
+      table: "menu",
+      id: menuId,
+    })
+    const q = parseQuery(req, querySchema)
+    const rows = await prisma.category.findMany({
+      where: { menuId },
+      take: q.limit + 1,
+      ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+      orderBy: [{ position: "asc" }, { name: "asc" }],
+    })
+    return ok({
+      items: rows.slice(0, q.limit).map(serialize),
+      nextCursor: buildNextCursor(rows, q.limit),
+    })
+  }),
+)
 
 /**
  * @module categories
  * @path /api/menus/{menuId}/categories
  * @method POST
- * @summary Create a category in a menu
+ * @summary Create a category in a menu — tenant-scoped
+ *
+ * @auth Better Auth session required; the menu's branch must belong to
+ *       the active organization.
  *
  * @body { name: string, slug: string, description?, imageUrl?, position?,
  *         parentId?, visibility?, scheduleStart?, scheduleEnd? }
  *
  * @response 201 { success: true, data: CategoryDTO }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
  *
- * @since 2026-09-21
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
 const bodySchema = z.object({
   name: z.string().min(1).max(120),
@@ -59,20 +80,26 @@ const bodySchema = z.object({
   scheduleEnd: z.string().datetime().optional(),
 })
 
-export const POST = withApi(async (req, ctx) => {
-  const { menuId } = await parseParams(ctx, paramsSchema)
-  const body = await req.json().catch(() => ({}))
-  const data = bodySchema.parse(body)
-  const row = await prisma.category.create({
-    data: {
-      ...data,
-      menuId,
-      scheduleStart: data.scheduleStart ? new Date(data.scheduleStart) : undefined,
-      scheduleEnd: data.scheduleEnd ? new Date(data.scheduleEnd) : undefined,
-    },
-  })
-  return Response.json({ success: true, data: serialize(row) }, { status: 201 })
-})
+export const POST = withApi(
+  withTenant(async (req, ctx) => {
+    const { menuId } = await parseParams(ctx, paramsSchema)
+    await assertBranchChildInTenant(ctx.tenant, prisma, {
+      table: "menu",
+      id: menuId,
+    })
+    const body = await req.json().catch(() => ({}))
+    const data = bodySchema.parse(body)
+    const row = await prisma.category.create({
+      data: {
+        ...data,
+        menuId,
+        scheduleStart: data.scheduleStart ? new Date(data.scheduleStart) : undefined,
+        scheduleEnd: data.scheduleEnd ? new Date(data.scheduleEnd) : undefined,
+      },
+    })
+    return Response.json({ success: true, data: serialize(row) }, { status: 201 })
+  }),
+)
 
 function serialize(r: {
   id: string

@@ -4,9 +4,15 @@
  * @method POST
  * @summary Create a modifier group (e.g. "Cooking preference")
  *
+ * NOTE: Modifier groups are currently a global reference table (no
+ * `branchId` in the schema). Tenant scoping happens at the join:
+ * `ItemModifierGroup` ↔ `MenuItem` ↔ `Menu` ↔ `Branch`. As a result this
+ * route stays `withApi`-only. Reconsider when modifier groups become
+ * per-branch.
+ *
  * @body { name: string, description?, minSelect?, maxSelect?, isRequired?, repeatBehavior?, options: Array<{name, priceDelta?, isDefault?, isAvailable?}> }
  *
- * @since 2026-09-21
+ * @since 2026-09-21 (deferred tenant scoping — schema lacks branchId)
  */
 import { z } from "zod"
 
@@ -55,7 +61,7 @@ export const POST = withApi(async (req) => {
  * @method GET
  * @summary List modifier groups
  *
- * @since 2026-09-21
+ * @since 2026-09-21 (deferred tenant scoping — schema lacks branchId)
  */
 export const GET = withApi(async () => {
   const rows = await prisma.modifierGroup.findMany({

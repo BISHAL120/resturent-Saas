@@ -2,7 +2,13 @@
  * @module menu-items
  * @path /api/menu/items
  * @method GET
- * @summary List menu items with filters
+ * @summary List menu items with filters — public storefront method
+ *
+ * NOTE: This route is intentionally NOT wrapped in `withTenant`. It powers
+ * the public storefront menu (browsing by `branchId` / `menuId`), which
+ * runs pre-auth via the QR/NFC entry point. Tenant context arrives in the
+ * `branchId` query parameter (the entry point resolver looks it up
+ * upstream). Unauthenticated access continues to work.
  *
  * @query {string} [menuId]
  * @query {string} [categoryId]
@@ -12,13 +18,18 @@
  * @query {boolean} [isPopular]
  * @query {boolean} [includeSoldOut] - default true
  *
- * @since 2026-09-21
+ * @since 2026-09-21 (migrated split per-method 2026-09-22)
  */
 import { z } from "zod"
 
 import { prisma } from "@/lib/prisma"
 
-import { ok, withApi } from "../../_shared"
+import {
+  ok,
+  withApi,
+  withTenant,
+  assertBranchChildInTenant,
+} from "../../_shared"
 import { parseQuery } from "../../_shared/validate"
 import { paginationSchema, buildNextCursor } from "../../_shared/pagination"
 
@@ -66,16 +77,21 @@ export const GET = withApi(async (req) => {
  * @module menu-items
  * @path /api/menu/items
  * @method POST
- * @summary Create a menu item
+ * @summary Create a menu item — staff only
+ *
+ * @auth Better Auth session required; the parent menu's branch must belong
+ *       to the active organization.
  *
  * @body { menuId, categoryId, sku, name, description?, imageUrl?,
  *         basePrice: number, taxCategory?, prepMinutes?, station?,
  *         isFeatured?, isPopular?, position?, visibility? }
  *
  * @response 201 { success: true, data: MenuItemDTO }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
  * @response 409 { success: false, error: { code: "CONFLICT" } }
  *
- * @since 2026-09-21
+ * @since 2026-09-21 (migrated split per-method 2026-09-22)
  */
 const bodySchema = z.object({
   menuId: z.string().min(1),
@@ -94,31 +110,38 @@ const bodySchema = z.object({
   visibility: z.enum(["visible", "hidden", "scheduled"]).default("visible"),
 })
 
-export const POST = withApi(async (req) => {
-  const body = await req.json().catch(() => ({}))
-  const data = bodySchema.parse(body)
-  try {
-    const row = await prisma.menuItem.create({
-      data: {
-        ...data,
-        prices: {
-          create: {
-            channel: "dine_in",
-            amount: data.basePrice,
-            currency: "USD",
+export const POST = withApi(
+  withTenant(async (req, ctx) => {
+    const body = await req.json().catch(() => ({}))
+    const data = bodySchema.parse(body)
+    // Assert the parent menu's branch is in the active org.
+    await assertBranchChildInTenant(ctx.tenant, prisma, {
+      table: "menu",
+      id: data.menuId,
+    })
+    try {
+      const row = await prisma.menuItem.create({
+        data: {
+          ...data,
+          prices: {
+            create: {
+              channel: "dine_in",
+              amount: data.basePrice,
+              currency: "USD",
+            },
           },
         },
-      },
-      include: { prices: true, allergens: true, modifierGroups: true },
-    })
-    return Response.json({ success: true, data: serialize(row) }, { status: 201 })
-  } catch (e) {
-    return Response.json(
-      { success: false, error: { code: "CONFLICT", message: "SKU already exists in this menu" } },
-      { status: 409 },
-    )
-  }
-})
+        include: { prices: true, allergens: true, modifierGroups: true },
+      })
+      return Response.json({ success: true, data: serialize(row) }, { status: 201 })
+    } catch {
+      return Response.json(
+        { success: false, error: { code: "CONFLICT", message: "SKU already exists in this menu" } },
+        { status: 409 },
+      )
+    }
+  }),
+)
 
 function serialize(r: Record<string, unknown>) {
   const copy = { ...r }
