@@ -110,7 +110,12 @@ const TABLE_TO_SELECT: Record<
   expense: (id) => ({ where: { id }, select: { branchId: true } }),
   serviceRequest: (id) => ({ where: { id }, select: { branchId: true } }),
   menu: (id) => ({ where: { id }, select: { branchId: true } }),
-  customer: (id) => ({ where: { id }, select: { branchId: true } }),
+  customer: (id) => ({
+    where: { id },
+    select: {
+      orders: { select: { branchId: true }, take: 1, orderBy: { placedAt: "desc" } },
+    },
+  }),
   recipe: (id) => ({
     where: { id },
     select: { menuItem: { select: { menu: { select: { branchId: true } } } } },
@@ -139,6 +144,13 @@ function extractBranchId(
     case "refund":
     case "payment":
       return ((row.order as { branchId?: string } | null)?.branchId) ?? null
+    case "customer": {
+      // Customer has no branchId; resolve via most recent order.
+      // Customer with zero orders is treated as not-in-tenant (staff
+      // should not reach across orgs to a never-ordered customer).
+      const orders = row.orders as Array<{ branchId: string }> | undefined
+      return orders?.[0]?.branchId ?? null
+    }
     default:
       return (row.branchId as string | null | undefined) ?? null
   }

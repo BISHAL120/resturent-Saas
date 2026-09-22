@@ -45,14 +45,12 @@ export const GET = withApi(
     const tenantBranchIds = tenantBranches.map((b) => b.id)
 
     const where: Record<string, unknown> = {
-      OR: [
-        { branchId: { in: tenantBranchIds } },
-        {
-          orders: {
-            some: { branchId: { in: tenantBranchIds } },
-          },
-        },
-      ],
+      // Customer has no branchId. Tenant scoping joins through orders: a
+      // customer is reachable if they have at least one order in a branch
+      // of the active org.
+      orders: {
+        some: { branchId: { in: tenantBranchIds } },
+      },
     }
     if (q.status) where.status = q.status
     if (q.q) {
