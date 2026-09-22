@@ -2,20 +2,26 @@
  * @module offers
  * @path /api/offers
  * @method GET
- * @summary List offers (filter by branch / status)
+ * @summary List offers (filter by branch / status) — tenant-scoped
+ *
+ * @auth Better Auth session required; if `branchId` is supplied it must be
+ *       in the active organization. Without `branchId`, returns offers from
+ *       every branch in the org.
  *
  * @query {string} [branchId]
  * @query {"draft"|"active"|"paused"|"expired"} [status]
  *
  * @response 200 { success: true, data: OfferDTO[] }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
  *
- * @since 2026-09-21
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
 import { z } from "zod"
 
 import { prisma } from "@/lib/prisma"
 
-import { ok, withApi } from "../_shared"
+import { ok, withApi, withTenant } from "../_shared"
 import { parseQuery } from "../_shared/validate"
 
 const querySchema = z.object({
@@ -23,24 +29,37 @@ const querySchema = z.object({
   status: z.string().optional(),
 })
 
-export const GET = withApi(async (req) => {
-  const q = parseQuery(req, querySchema)
-  const where: Record<string, unknown> = {}
-  if (q.branchId) where.branchId = q.branchId
-  if (q.status) where.status = q.status
-  const rows = await prisma.offer.findMany({
-    where,
-    include: { _count: { select: { rules: true, redemptions: true } } },
-    orderBy: [{ priority: "desc" }, { createdAt: "desc" }],
-  })
-  return ok(rows.map(serialize))
-})
+export const GET = withApi(
+  withTenant(async (req, ctx) => {
+    const q = parseQuery(req, querySchema)
+    const tenantBranches = await prisma.branch.findMany({
+      where: { organizationId: ctx.tenant.organizationId, deletedAt: null },
+      select: { id: true },
+    })
+    const tenantBranchIds = tenantBranches.map((b) => b.id)
+    const where: Record<string, unknown> = {
+      branchId: q.branchId && tenantBranchIds.includes(q.branchId)
+        ? q.branchId
+        : { in: tenantBranchIds },
+    }
+    if (q.status) where.status = q.status
+    const rows = await prisma.offer.findMany({
+      where,
+      include: { _count: { select: { rules: true, redemptions: true } } },
+      orderBy: [{ priority: "desc" }, { createdAt: "desc" }],
+    })
+    return ok(rows.map(serialize))
+  }),
+)
 
 /**
  * @module offers
  * @path /api/offers
  * @method POST
- * @summary Create a new offer (campaign / promo code)
+ * @summary Create a new offer (campaign / promo code) — tenant-scoped
+ *
+ * @auth Better Auth session required; the branchId must belong to the
+ *       active organization.
  *
  * @body {
  *   branchId, code?, name, description?,
@@ -54,10 +73,14 @@ export const GET = withApi(async (req) => {
  * }
  *
  * @response 201 { success: true, data: OfferDTO }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
+ * @response 409 { success: false, error: { code: "CONFLICT" } }
  *
- * @since 2026-09-21
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
-import { NotFoundError, ConflictError } from "../_shared/errors"
+import { ConflictError } from "../_shared/errors"
+import { assertBranchInTenant } from "../_shared/tenant-assert"
 
 const bodySchema = z.object({
   branchId: z.string().min(1),
@@ -79,24 +102,25 @@ const bodySchema = z.object({
   status: z.enum(["draft", "active", "paused", "expired"]).default("active"),
 })
 
-export const POST = withApi(async (req) => {
-  const body = await req.json().catch(() => ({}))
-  const data = bodySchema.parse(body)
-  const branch = await prisma.branch.findUnique({ where: { id: data.branchId } })
-  if (!branch) throw new NotFoundError("Branch", data.branchId)
-  try {
-    const row = await prisma.offer.create({
-      data: {
-        ...data,
-        startsAt: data.startsAt ? new Date(data.startsAt) : null,
-        endsAt: data.endsAt ? new Date(data.endsAt) : null,
-      },
-    })
-    return Response.json({ success: true, data: serialize(row) }, { status: 201 })
-  } catch {
-    throw new ConflictError("Offer code already exists")
-  }
-})
+export const POST = withApi(
+  withTenant(async (req, ctx) => {
+    const body = await req.json().catch(() => ({}))
+    const data = bodySchema.parse(body)
+    await assertBranchInTenant(ctx.tenant, data.branchId, prisma)
+    try {
+      const row = await prisma.offer.create({
+        data: {
+          ...data,
+          startsAt: data.startsAt ? new Date(data.startsAt) : null,
+          endsAt: data.endsAt ? new Date(data.endsAt) : null,
+        },
+      })
+      return Response.json({ success: true, data: serialize(row) }, { status: 201 })
+    } catch {
+      throw new ConflictError("Offer code already exists")
+    }
+  }),
+)
 
 function serialize(r: Record<string, unknown>) {
   const copy = { ...r }

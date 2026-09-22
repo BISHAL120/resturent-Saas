@@ -2,19 +2,33 @@
  * @module purchase-orders
  * @path /api/purchase-orders
  * @method GET
- * @summary List purchase orders
+ * @summary List purchase orders — tenant-scoped
+ *
+ * @auth Better Auth session required; if `branchId` is supplied it must be
+ *       in the active organization. Without `branchId`, returns POs from
+ *       every branch in the org.
  *
  * @query {string} [branchId]
  * @query {string} [supplierId]
  * @query {"draft"|"sent"|"partially_received"|"received"|"cancelled"} [status]
  *
- * @since 2026-09-21
+ * @response 200 { success: true, data: PurchaseOrderDTO[] }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
+ *
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
 import { z } from "zod"
 
 import { prisma } from "@/lib/prisma"
 
-import { ok, withApi } from "../_shared"
+import {
+  ok,
+  withApi,
+  withTenant,
+  assertBranchInTenant,
+  ForbiddenError,
+} from "../_shared"
 import { parseQuery } from "../_shared/validate"
 
 const querySchema = z.object({
@@ -23,25 +37,42 @@ const querySchema = z.object({
   status: z.string().optional(),
 })
 
-export const GET = withApi(async (req) => {
-  const q = parseQuery(req, querySchema)
-  const where: Record<string, unknown> = {}
-  if (q.branchId) where.branchId = q.branchId
-  if (q.supplierId) where.supplierId = q.supplierId
-  if (q.status) where.status = q.status
-  const rows = await prisma.purchaseOrder.findMany({
-    where,
-    include: { _count: { select: { lines: true } } },
-    orderBy: { createdAt: "desc" },
-  })
-  return ok(rows.map(serialize))
-})
+export const GET = withApi(
+  withTenant(async (req, ctx) => {
+    const q = parseQuery(req, querySchema)
+
+    const tenantBranches = await prisma.branch.findMany({
+      where: { organizationId: ctx.tenant.organizationId, deletedAt: null },
+      select: { id: true },
+    })
+    const tenantBranchIds = tenantBranches.map((b) => b.id)
+
+    const where: Record<string, unknown> = {
+      branchId: q.branchId && tenantBranchIds.includes(q.branchId)
+        ? q.branchId
+        : { in: tenantBranchIds },
+    }
+    if (q.supplierId) where.supplierId = q.supplierId
+    if (q.status) where.status = q.status
+
+    const rows = await prisma.purchaseOrder.findMany({
+      where,
+      include: { _count: { select: { lines: true } } },
+      orderBy: { createdAt: "desc" },
+    })
+    return ok(rows.map(serialize))
+  }),
+)
 
 /**
  * @module purchase-orders
  * @path /api/purchase-orders
  * @method POST
- * @summary Create a purchase order with lines
+ * @summary Create a purchase order with lines — tenant-scoped
+ *
+ * @auth Better Auth session required; the branchId must belong to the
+ *       active organization. Every ingredient in the lines must also live
+ *       in a branch of the active org.
  *
  * @body {
  *   branchId, supplierId, currency?, expectedAt?, notes?, lines:
@@ -49,8 +80,10 @@ export const GET = withApi(async (req) => {
  * }
  *
  * @response 201 { success: true, data: PurchaseOrderDTO }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
  *
- * @since 2026-09-21
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
 import { NotFoundError } from "../_shared/errors"
 
@@ -70,36 +103,58 @@ const bodySchema = z.object({
   lines: z.array(lineSchema).min(1),
 })
 
-export const POST = withApi(async (req) => {
-  const body = await req.json().catch(() => ({}))
-  const data = bodySchema.parse(body)
-  const [branch, supplier] = await Promise.all([
-    prisma.branch.findUnique({ where: { id: data.branchId } }),
-    prisma.supplier.findUnique({ where: { id: data.supplierId } }),
-  ])
-  if (!branch) throw new NotFoundError("Branch", data.branchId)
-  if (!supplier) throw new NotFoundError("Supplier", data.supplierId)
-  const totalAmount = data.lines.reduce(
-    (s, l) => s + Math.round(l.quantityOrdered * l.unitCost),
-    0,
-  )
-  const poNumber = `PO-${Date.now().toString(36).toUpperCase()}`
-  const row = await prisma.purchaseOrder.create({
-    data: {
-      branchId: data.branchId,
-      supplierId: data.supplierId,
-      poNumber,
-      currency: data.currency,
-      expectedAt: data.expectedAt ? new Date(data.expectedAt) : null,
-      notes: data.notes,
-      totalAmount,
-      status: "draft",
-      lines: { create: data.lines },
-    },
-    include: { lines: { include: { ingredient: true } } },
-  })
-  return Response.json({ success: true, data: serialize(row) }, { status: 201 })
-})
+export const POST = withApi(
+  withTenant(async (req, ctx) => {
+    const body = await req.json().catch(() => ({}))
+    const data = bodySchema.parse(body)
+    await assertBranchInTenant(ctx.tenant, data.branchId, prisma)
+
+    const [supplier, ingredients] = await Promise.all([
+      prisma.supplier.findUnique({ where: { id: data.supplierId } }),
+      prisma.ingredient.findMany({
+        where: {
+          id: { in: Array.from(new Set(data.lines.map((l) => l.ingredientId))) },
+        },
+        select: { id: true, branchId: true },
+      }),
+    ])
+    if (!supplier) throw new NotFoundError("Supplier", data.supplierId)
+
+    const tenantBranches = await prisma.branch.findMany({
+      where: { organizationId: ctx.tenant.organizationId, deletedAt: null },
+      select: { id: true },
+    })
+    const tenantBranchIds = new Set(tenantBranches.map((b) => b.id))
+    for (const ing of ingredients) {
+      if (!ing.branchId || !tenantBranchIds.has(ing.branchId)) {
+        throw new ForbiddenError(
+          "Ingredient not found in this organization",
+        )
+      }
+    }
+
+    const totalAmount = data.lines.reduce(
+      (s, l) => s + Math.round(l.quantityOrdered * l.unitCost),
+      0,
+    )
+    const poNumber = `PO-${Date.now().toString(36).toUpperCase()}`
+    const row = await prisma.purchaseOrder.create({
+      data: {
+        branchId: data.branchId,
+        supplierId: data.supplierId,
+        poNumber,
+        currency: data.currency,
+        expectedAt: data.expectedAt ? new Date(data.expectedAt) : null,
+        notes: data.notes,
+        totalAmount,
+        status: "draft",
+        lines: { create: data.lines },
+      },
+      include: { lines: { include: { ingredient: true } } },
+    })
+    return Response.json({ success: true, data: serialize(row) }, { status: 201 })
+  }),
+)
 
 function serialize(r: Record<string, unknown>) {
   const copy = { ...r }

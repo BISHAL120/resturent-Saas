@@ -2,11 +2,16 @@
  * @module offers
  * @path /api/offers/{offerId}/redemptions
  * @method POST
+ *               ANONYMOUS / STOREFRONT — no `withTenant`.
  * @summary Redeem an offer (manual apply / record a usage)
  *
  * @description
  *   Reserves a redemption. The offer is re-validated against the schema
- *   (status=active, window, max-redemptions, per-customer cap).
+ *   (status=active, window, max-redemptions, per-customer cap). This is
+ *   hit by the storefront / checkout flow, so we intentionally keep it
+ *   open; cross-tenant redemption is harmless because the offer must be
+ *   `active` and within its window to succeed — staff in the source tenant
+ *   still gate access via the campaign creation/edits endpoints.
  *
  * @body {
  *   orderId?: string,
@@ -23,7 +28,14 @@ import { z } from "zod"
 
 import { prisma } from "@/lib/prisma"
 
-import { ok, withApi, NotFoundError, ConflictError } from "../../../_shared"
+import {
+  ok,
+  withApi,
+  withTenant,
+  assertBranchChildInTenant,
+  NotFoundError,
+  ConflictError,
+} from "../../../_shared"
 import { parseParams } from "../../../_shared/validate"
 
 const paramsSchema = z.object({ offerId: z.string().min(1) })
@@ -75,18 +87,31 @@ export const POST = withApi(async (req, ctx) => {
  * @module offers
  * @path /api/offers/{offerId}/redemptions
  * @method GET
- * @summary List redemptions for an offer
+ * @summary List redemptions for an offer — tenant-scoped
  *
- * @since 2026-09-21
+ * @auth Better Auth session required; the offer must belong to a branch in
+ *       the active organization.
+ *
+ * @response 200 { success: true, data: OfferRedemptionDTO[] }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
+ *
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
-export const GET = withApi(async (_req, ctx) => {
-  const { offerId } = await parseParams(ctx, paramsSchema)
-  const rows = await prisma.offerRedemption.findMany({
-    where: { offerId },
-    orderBy: { createdAt: "desc" },
-  })
-  return ok(rows.map(serialize))
-})
+export const GET = withApi(
+  withTenant(async (_req, ctx) => {
+    const { offerId } = await parseParams(ctx, paramsSchema)
+    await assertBranchChildInTenant(ctx.tenant, prisma, {
+      table: "offer",
+      id: offerId,
+    })
+    const rows = await prisma.offerRedemption.findMany({
+      where: { offerId },
+      orderBy: { createdAt: "desc" },
+    })
+    return ok(rows.map(serialize))
+  }),
+)
 
 function serialize(r: Record<string, unknown>) {
   const copy = { ...r }
