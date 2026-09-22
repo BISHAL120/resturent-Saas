@@ -2,19 +2,31 @@
  * @module finance
  * @path /api/finance/expenses
  * @method GET
- * @summary List expenses with filters
+ * @summary List expenses with filters — tenant-scoped
+ *
+ * @auth Better Auth session required; branchId must be in the active
+ *       organization.
  *
  * @query {string} [branchId]
  * @query {"pending"|"approved"|"rejected"} [status]
  * @query {string} [category]
  *
- * @since 2026-09-21
+ * @response 200 { success: true, data: { items: ExpenseDTO[], nextCursor: string|null } }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
+ *
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
 import { z } from "zod"
 
 import { prisma } from "@/lib/prisma"
 
-import { ok, withApi } from "../../_shared"
+import {
+  ok,
+  withApi,
+  withTenant,
+  assertBranchInTenant,
+} from "../../_shared"
 import { parseQuery } from "../../_shared/validate"
 import { paginationSchema, buildNextCursor } from "../../_shared/pagination"
 
@@ -24,36 +36,55 @@ const querySchema = paginationSchema.extend({
   category: z.string().optional(),
 })
 
-export const GET = withApi(async (req) => {
-  const q = parseQuery(req, querySchema)
-  const where: Record<string, unknown> = {}
-  if (q.branchId) where.branchId = q.branchId
-  if (q.status) where.status = q.status
-  if (q.category) where.category = q.category
-  const rows = await prisma.expense.findMany({
-    where,
-    take: q.limit + 1,
-    ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
-    orderBy: { occurredAt: "desc" },
-  })
-  return ok({
-    items: rows.slice(0, q.limit).map(serialize),
-    nextCursor: buildNextCursor(rows, q.limit),
-  })
-})
+export const GET = withApi(
+  withTenant(async (req, ctx) => {
+    const q = parseQuery(req, querySchema)
+
+    // Resolve tenant branch ids.
+    const tenantBranches = await prisma.branch.findMany({
+      where: { organizationId: ctx.tenant.organizationId, deletedAt: null },
+      select: { id: true },
+    })
+    const tenantBranchIds = tenantBranches.map((b) => b.id)
+
+    const where: Record<string, unknown> = {
+      branchId: q.branchId && tenantBranchIds.includes(q.branchId)
+        ? q.branchId
+        : { in: tenantBranchIds },
+    }
+    if (q.status) where.status = q.status
+    if (q.category) where.category = q.category
+
+    const rows = await prisma.expense.findMany({
+      where,
+      take: q.limit + 1,
+      ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+      orderBy: { occurredAt: "desc" },
+    })
+    return ok({
+      items: rows.slice(0, q.limit).map(serialize),
+      nextCursor: buildNextCursor(rows, q.limit),
+    })
+  }),
+)
 
 /**
  * @module finance
  * @path /api/finance/expenses
  * @method POST
- * @summary Record an expense
+ * @summary Record an expense — tenant-scoped
+ *
+ * @auth Better Auth session required; the branchId must belong to the
+ *       active organization.
  *
  * @body { branchId, category, vendor?, description, amount, currency?, occurredAt?, attachmentUrl? }
  *
- * @since 2026-09-21
+ * @response 201 { success: true, data: ExpenseDTO }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
+ *
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
-import { NotFoundError } from "../../_shared/errors"
-
 const bodySchema = z.object({
   branchId: z.string().min(1),
   category: z.string().min(1).max(60),
@@ -65,20 +96,21 @@ const bodySchema = z.object({
   attachmentUrl: z.string().url().optional(),
 })
 
-export const POST = withApi(async (req) => {
-  const body = await req.json().catch(() => ({}))
-  const data = bodySchema.parse(body)
-  const branch = await prisma.branch.findUnique({ where: { id: data.branchId } })
-  if (!branch) throw new NotFoundError("Branch", data.branchId)
-  const row = await prisma.expense.create({
-    data: {
-      ...data,
-      occurredAt: data.occurredAt ? new Date(data.occurredAt) : new Date(),
-      status: "pending",
-    },
-  })
-  return Response.json({ success: true, data: serialize(row) }, { status: 201 })
-})
+export const POST = withApi(
+  withTenant(async (req, ctx) => {
+    const body = await req.json().catch(() => ({}))
+    const data = bodySchema.parse(body)
+    await assertBranchInTenant(ctx.tenant, data.branchId, prisma)
+    const row = await prisma.expense.create({
+      data: {
+        ...data,
+        occurredAt: data.occurredAt ? new Date(data.occurredAt) : new Date(),
+        status: "pending",
+      },
+    })
+    return Response.json({ success: true, data: serialize(row) }, { status: 201 })
+  }),
+)
 
 function serialize(r: Record<string, unknown>) {
   const copy = { ...r }
