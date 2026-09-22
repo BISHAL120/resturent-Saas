@@ -11,7 +11,7 @@
 import type { NextRequest } from "next/server"
 import { ZodError } from "zod"
 
-import { ApiError, ValidationError } from "./errors"
+import { ApiError, ForbiddenError, ValidationError } from "./errors"
 import { fail, ok } from "./envelope"
 import type { TenantContext } from "./tenant-context"
 
@@ -60,3 +60,24 @@ export function withApi<P = unknown>(fn: ApiHandler<P>): ApiHandler<P> {
 }
 
 export { ok, fail }
+
+/**
+ * Role gate for handlers. The active tenant must be in one of the allowed
+ * roles. Throws `ForbiddenError` (→ 403) when the caller is a member but
+ * not authorized for this action.
+ *
+ * Usage (inside a `withTenant`-wrapped handler):
+ *
+ *   requireRole(ctx.tenant, "owner")
+ *   requireRole(ctx.tenant, "owner", "admin")
+ */
+export function requireRole(
+  tenant: TenantContext,
+  ...allowed: Array<"owner" | "admin" | "member" | string>
+): void {
+  if (!allowed.includes(tenant.role)) {
+    throw new ForbiddenError(
+      `Requires role: ${allowed.join(" | ")} (you are: ${tenant.role})`,
+    )
+  }
+}
