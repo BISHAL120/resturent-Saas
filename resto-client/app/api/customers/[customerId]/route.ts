@@ -2,7 +2,13 @@
  * @module customers
  * @path /api/customers/{customerId}
  * @method GET
- * @summary Get a customer with full timeline (orders, reviews, identity links)
+ *               ANONYMOUS / SELF-SERVICE — no `withTenant`.
+ * @summary Get a customer with full timeline (orders, reviews, identity links).
+ *
+ * @description
+ *   Hit by the customer-self-service portal where a customer fetches their
+ *   own timeline. The customerId is the primary key; access control is
+ *   handled by the portal's own auth (visitor token / session). Kept open.
  *
  * @since 2026-09-21
  */
@@ -36,12 +42,25 @@ export const GET = withApi(async (_req, ctx) => {
  * @module customers
  * @path /api/customers/{customerId}
  * @method PATCH
- * @summary Update a customer
+ * @summary Update a customer — tenant-scoped (staff CRM only)
+ *
+ * @auth Better Auth session required; the customer must be reachable via
+ *       a branch in the active organization (their own branchId, or a
+ *       recent order in a tenant branch).
  *
  * @body { displayName?, phone?, email?, birthday?, language?, consent?, tags?, notes?, status? }
  *
- * @since 2026-09-21
+ * @response 200 { success: true, data: CustomerDTO }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
+ *
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
+import {
+  withTenant,
+  assertBranchChildInTenant,
+} from "../../_shared"
+
 const patchSchema = z.object({
   displayName: z.string().min(1).max(200).optional(),
   phone: z.string().max(40).nullable().optional(),
@@ -54,37 +73,56 @@ const patchSchema = z.object({
   status: z.enum(["active", "merged", "deleted"]).optional(),
 })
 
-export const PATCH = withApi(async (req, ctx) => {
-  const { customerId } = await parseParams(ctx, paramsSchema)
-  const body = await req.json().catch(() => ({}))
-  const data = patchSchema.parse(body)
-  const updateData = { ...data }
-  if (data.birthday !== undefined) {
-    ;(updateData as Record<string, unknown>).birthday = data.birthday ? new Date(data.birthday) : null
-  }
-  const row = await prisma.customer.update({
-    where: { id: customerId },
-    data: updateData as never,
-  })
-  return ok(serialize(row))
-})
+export const PATCH = withApi(
+  withTenant(async (req, ctx) => {
+    const { customerId } = await parseParams(ctx, paramsSchema)
+    await assertBranchChildInTenant(ctx.tenant, prisma, {
+      table: "customer",
+      id: customerId,
+    })
+    const body = await req.json().catch(() => ({}))
+    const data = patchSchema.parse(body)
+    const updateData = { ...data }
+    if (data.birthday !== undefined) {
+      ;(updateData as Record<string, unknown>).birthday = data.birthday ? new Date(data.birthday) : null
+    }
+    const row = await prisma.customer.update({
+      where: { id: customerId },
+      data: updateData as never,
+    })
+    return ok(serialize(row))
+  }),
+)
 
 /**
  * @module customers
  * @path /api/customers/{customerId}
  * @method DELETE
- * @summary Soft-delete a customer
+ * @summary Soft-delete a customer — tenant-scoped (staff CRM only)
  *
- * @since 2026-09-21
+ * @auth Better Auth session required; the customer must belong to a
+ *       branch in the active organization.
+ *
+ * @response 204
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
+ *
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
-export const DELETE = withApi(async (_req, ctx) => {
-  const { customerId } = await parseParams(ctx, paramsSchema)
-  await prisma.customer.update({
-    where: { id: customerId },
-    data: { deletedAt: new Date(), status: "deleted" },
-  })
-  return new Response(null, { status: 204 })
-})
+export const DELETE = withApi(
+  withTenant(async (_req, ctx) => {
+    const { customerId } = await parseParams(ctx, paramsSchema)
+    await assertBranchChildInTenant(ctx.tenant, prisma, {
+      table: "customer",
+      id: customerId,
+    })
+    await prisma.customer.update({
+      where: { id: customerId },
+      data: { deletedAt: new Date(), status: "deleted" },
+    })
+    return new Response(null, { status: 204 })
+  }),
+)
 
 function serialize(r: Record<string, unknown>) {
   const copy = { ...r }

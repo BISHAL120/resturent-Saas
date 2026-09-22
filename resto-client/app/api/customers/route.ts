@@ -2,20 +2,31 @@
  * @module customers
  * @path /api/customers
  * @method GET
- * @summary List customers (CRM)
+ * @summary List customers (CRM) — tenant-scoped
+ *
+ * @description
+ *   Customers are tied to a branch in the org via the orders/reviews they
+ *   generate. For the CRM list we return customers whose most recent order
+ *   (or fallback: customer.branchId) sits in a branch of the active org.
+ *
+ * @auth Better Auth session required.
  *
  * @query {string} [q] - search display name/email/phone
  * @query {string} [status]
  * @query {number} [limit=20]
  * @query {string} [cursor]
  *
- * @since 2026-09-21
+ * @response 200 { success: true, data: { items: CustomerDTO[], nextCursor } }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
+ *
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
 import { z } from "zod"
 
 import { prisma } from "@/lib/prisma"
 
-import { ok, withApi } from "../_shared"
+import { ok, withApi, withTenant } from "../_shared"
 import { parseQuery } from "../_shared/validate"
 import { paginationSchema, buildNextCursor } from "../_shared/pagination"
 
@@ -24,34 +35,62 @@ const querySchema = paginationSchema.extend({
   status: z.enum(["active", "merged", "deleted"]).optional(),
 })
 
-export const GET = withApi(async (req) => {
-  const q = parseQuery(req, querySchema)
-  const where: Record<string, unknown> = {}
-  if (q.status) where.status = q.status
-  if (q.q) {
-    where.OR = [
-      { displayName: { contains: q.q, mode: "insensitive" } },
-      { email: { contains: q.q, mode: "insensitive" } },
-      { phone: { contains: q.q } },
-    ]
-  }
-  const rows = await prisma.customer.findMany({
-    where,
-    take: q.limit + 1,
-    ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
-    orderBy: { createdAt: "desc" },
-  })
-  return ok({
-    items: rows.slice(0, q.limit).map(serialize),
-    nextCursor: buildNextCursor(rows, q.limit),
-  })
-})
+export const GET = withApi(
+  withTenant(async (req, ctx) => {
+    const q = parseQuery(req, querySchema)
+    const tenantBranches = await prisma.branch.findMany({
+      where: { organizationId: ctx.tenant.organizationId, deletedAt: null },
+      select: { id: true },
+    })
+    const tenantBranchIds = tenantBranches.map((b) => b.id)
+
+    const where: Record<string, unknown> = {
+      OR: [
+        { branchId: { in: tenantBranchIds } },
+        {
+          orders: {
+            some: { branchId: { in: tenantBranchIds } },
+          },
+        },
+      ],
+    }
+    if (q.status) where.status = q.status
+    if (q.q) {
+      const orFilters = [
+        { displayName: { contains: q.q, mode: "insensitive" } },
+        { email: { contains: q.q, mode: "insensitive" } },
+        { phone: { contains: q.q } },
+      ]
+      // AND the search term against the existing tenant-scoping OR.
+      where.AND = [{ OR: orFilters }]
+    }
+    const rows = await prisma.customer.findMany({
+      where,
+      take: q.limit + 1,
+      ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+      orderBy: { createdAt: "desc" },
+    })
+    return ok({
+      items: rows.slice(0, q.limit).map(serialize),
+      nextCursor: buildNextCursor(rows, q.limit),
+    })
+  }),
+)
 
 /**
  * @module customers
  * @path /api/customers
  * @method POST
- * @summary Create a customer record
+ *               ANONYMOUS / SELF-SERVICE — no `withTenant`.
+ * @summary Create a customer record (signup / self-create).
+ *
+ * @description
+ *   This endpoint is hit by visitors and first-time customers during the
+ *   storefront flow, before any org membership exists. It must remain
+ *   open. Duplicate detection is global by phone/email — that is
+ *   intentional: a customer record is owned by an org only once the
+ *   customer places an order; CRM cross-tenancy is handled by ordering
+ *   and the CRM GET endpoint above.
  *
  * @body { displayName: string, phone?, email?, birthday?, language?,
  *         consent?, tags?, notes? }
