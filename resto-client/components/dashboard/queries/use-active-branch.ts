@@ -1,0 +1,69 @@
+"use client"
+
+/**
+ * useActiveBranch — picks the active branch for the current user.
+ *
+ * For a single-branch tenant (the common case after self-serve signup),
+ * this returns that branch without any work. For multi-branch tenants,
+ * it stores the selection in sessionStorage so navigating between pages
+ * doesn't reset it.
+ *
+ * Falls back to the first branch if none is selected yet.
+ */
+import * as React from "react"
+
+import { useBranches } from "./branches"
+import { useActiveOrg } from "@/lib/auth-context"
+
+const KEY = "activeBranchId"
+
+export function useActiveBranch() {
+  const activeOrg = useActiveOrg()
+  const branches = useBranches(activeOrg?.id)
+
+  // Resolve the branch id from the list — SSR-safe: only the first
+  // branch is considered during the initial render so server output
+  // matches the first client render (no hydration mismatch). The
+  // sessionStorage override is read in an effect below and stored as
+  // state, triggering a single re-render after hydration.
+  const fallbackId = branches.data?.[0]?.id
+
+  const [storedOverride, setStoredOverride] = React.useState<string | null>(null)
+  const [hydrated, setHydrated] = React.useState(false)
+
+  React.useEffect(() => {
+    // Read once on mount — running in an effect means it's client-only,
+    // so SSR can't disagree with the first client render.
+    if (typeof window !== "undefined") {
+      const stored = sessionStorage.getItem(KEY)
+      if (stored) setStoredOverride(stored)
+    }
+    setHydrated(true)
+  }, [])
+
+  const branchId = React.useMemo(() => {
+    if (!branches.data || branches.data.length === 0) return undefined
+    if (
+      hydrated &&
+      storedOverride &&
+      branches.data.some((b) => b.id === storedOverride)
+    ) {
+      return storedOverride
+    }
+    return fallbackId
+  }, [branches.data, hydrated, storedOverride, fallbackId])
+
+  // Persist the resolved choice for the next page.
+  React.useEffect(() => {
+    if (branchId && typeof window !== "undefined") {
+      sessionStorage.setItem(KEY, branchId)
+    }
+  }, [branchId])
+
+  return {
+    branchId,
+    branches: branches.data ?? [],
+    isLoading: branches.isLoading || !hydrated,
+    error: branches.error,
+  }
+}

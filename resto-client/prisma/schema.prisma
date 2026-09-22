@@ -18,29 +18,32 @@ datasource db {
 // ──────────────────────────────────────────────────────────────────────────
 
 model Organization {
-  id             String   @id @default(cuid())
-  name           String
-  slug           String   @unique
-  legalName      String?
-  logoUrl        String?
-  primaryColor   String?
-  timezone       String   @default("UTC")
-  defaultCurrency String  @default("USD")
-  status         String   @default("active") // active | suspended
-  metadata       Json?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  deletedAt      DateTime?
+  id              String    @id @default(cuid())
+  name            String
+  slug            String    @unique
+  legalName       String?
+  logoUrl         String?
+  primaryColor    String?
+  timezone        String    @default("UTC")
+  defaultCurrency String    @default("USD")
+  status          String    @default("active") // active | suspended
+  metadata        Json?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
 
-  branches       Branch[]
+  branches Branch[]
 
   // Better Auth organization plugin relations
-  members         Member[]
-  invitations     Invitation[]
+  members     Member[]
+  invitations Invitation[]
+  logo        String?
+
+  @@map("Organization")
 }
 
 model Branch {
-  id               String   @id @default(cuid())
+  id               String    @id @default(cuid())
   organizationId   String
   name             String
   slug             String
@@ -53,38 +56,38 @@ model Branch {
   longitude        Float?
   phone            String?
   email            String?
-  timezone         String   @default("UTC")
-  currency         String   @default("USD")
-  taxRateBps       Int      @default(0)    // basis points (1000 = 10%)
-  serviceChargeBps Int      @default(0)    // basis points
-  openStatus       String   @default("open") // open | closing_soon | closed
-  status           String   @default("active")
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  timezone         String    @default("UTC")
+  currency         String    @default("USD")
+  taxRateBps       Int       @default(0) // basis points (1000 = 10%)
+  serviceChargeBps Int       @default(0) // basis points
+  openStatus       String    @default("open") // open | closing_soon | closed
+  status           String    @default("active")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
   deletedAt        DateTime?
 
-  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  floors           Floor[]
-  tables           Table[]
-  entryPoints      EntryPoint[]
-  branchHours      BranchHours[]
-  visits           Visit[]
-  tableSessions    TableSession[]
-  carts            Cart[]
-  orders           Order[]
-  menus            Menu[]
-  serviceRequests  ServiceRequest[]
-  offers           Offer[]
-  ingredients      Ingredient[]
-  purchaseOrders   PurchaseOrder[]
-  cashDrawers      CashDrawer[]
-  expenses         Expense[]
-  wifiCredentials  WifiCredential[]
-  employees        Employee[]
-  reservations     Reservation[]
-  announcements    Announcement[]
-  contentPages     ContentPage[]
-  audits           AuditLog[]
+  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  floors          Floor[]
+  tables          Table[]
+  entryPoints     EntryPoint[]
+  branchHours     BranchHours[]
+  visits          Visit[]
+  tableSessions   TableSession[]
+  carts           Cart[]
+  orders          Order[]
+  menus           Menu[]
+  serviceRequests ServiceRequest[]
+  offers          Offer[]
+  ingredients     Ingredient[]
+  purchaseOrders  PurchaseOrder[]
+  cashDrawers     CashDrawer[]
+  expenses        Expense[]
+  wifiCredentials WifiCredential[]
+  employees       Employee[]
+  reservations    Reservation[]
+  announcements   Announcement[]
+  contentPages    ContentPage[]
+  audits          AuditLog[]
 
   @@unique([organizationId, slug])
 }
@@ -92,54 +95,54 @@ model Branch {
 model BranchHours {
   id        String   @id @default(cuid())
   branchId  String
-  dayOfWeek Int      // 0 = Sunday, 6 = Saturday
-  openTime  String   // "HH:mm" 24h
-  closeTime String   // "HH:mm" 24h
+  dayOfWeek Int // 0 = Sunday, 6 = Saturday
+  openTime  String // "HH:mm" 24h
+  closeTime String // "HH:mm" 24h
   isClosed  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
   @@unique([branchId, dayOfWeek])
 }
 
 model Floor {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   branchId  String
   name      String
-  position  Int      @default(0)
-  layout    Json?    // optional layout metadata
-  status    String   @default("active")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  position  Int       @default(0)
+  layout    Json? // optional layout metadata
+  status    String    @default("active")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  tables    Table[]
+  branch Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  tables Table[]
 
 }
 
 model Table {
-  id                 String   @id @default(cuid())
+  id                 String    @id @default(cuid())
   branchId           String
   floorId            String?
-  label              String   // human label e.g. "T-12"
-  capacity           Int      @default(2)
+  label              String // human label e.g. "T-12"
+  capacity           Int       @default(2)
   combinableGroup    String?
   accessibilityFlags Json?
-  coordinates        Json?    // {x, y} on floor
-  tableStatus        String   @default("available") // available|reserved|seating|occupied|bill_requested|cleaning|blocked
-  status             String   @default("active")
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  coordinates        Json? // {x, y} on floor
+  tableStatus        String    @default("available") // available|reserved|seating|occupied|bill_requested|cleaning|blocked
+  status             String    @default("active")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
   deletedAt          DateTime?
 
-  branch        Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  floor         Floor?        @relation(fields: [floorId], references: [id])
-  entryPoints   EntryPoint[]
-  sessions      TableSession[]
-  reservations  Reservation[]
+  branch       Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  floor        Floor?         @relation(fields: [floorId], references: [id])
+  entryPoints  EntryPoint[]
+  sessions     TableSession[]
+  reservations Reservation[]
 
   @@unique([branchId, label])
 }
@@ -149,24 +152,24 @@ model Table {
 // ──────────────────────────────────────────────────────────────────────────
 
 model EntryPoint {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   branchId      String
   tableId       String?
-  type          String   // qr | nfc | short_url
-  publicToken   String   @unique
+  type          String // qr | nfc | short_url
+  publicToken   String    @unique
   label         String?
   campaign      String?
-  status        String   @default("active") // active|inactive|revoked
+  status        String    @default("active") // active|inactive|revoked
   revokedReason String?
   expiresAt     DateTime?
   replacedById  String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
   lastSeenAt    DateTime?
 
-  branch        Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  table         Table?    @relation(fields: [tableId], references: [id])
-  visits        Visit[]
+  branch Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  table  Table?  @relation(fields: [tableId], references: [id])
+  visits Visit[]
 
 }
 
@@ -193,76 +196,76 @@ model Visitor {
 }
 
 model Visit {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   visitorId      String
   branchId       String
   entryPointId   String?
   tableSessionId String?
-  channel        String   // qr|nfc|direct|social|search|campaign
+  channel        String // qr|nfc|direct|social|search|campaign
   referrer       String?
   utm            Json?
-  startedAt      DateTime @default(now())
+  startedAt      DateTime  @default(now())
   endedAt        DateTime?
   deviceClass    String?
   userAgentHash  String?
   ipHash         String?
-  status         String   @default("open") // open|ended|expired
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  status         String    @default("open") // open|ended|expired
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
-  visitor       Visitor       @relation(fields: [visitorId], references: [id], onDelete: Cascade)
-  branch        Branch        @relation(fields: [branchId], references: [id])
-  entryPoint    EntryPoint?   @relation(fields: [entryPointId], references: [id])
-  tableSession  TableSession? @relation(fields: [tableSessionId], references: [id])
-  carts         Cart[]
-  orders        Order[]
+  visitor         Visitor          @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  branch          Branch           @relation(fields: [branchId], references: [id])
+  entryPoint      EntryPoint?      @relation(fields: [entryPointId], references: [id])
+  tableSession    TableSession?    @relation(fields: [tableSessionId], references: [id])
+  carts           Cart[]
+  orders          Order[]
   serviceRequests ServiceRequest[]
 
 }
 
 model TableSession {
-  id                String   @id @default(cuid())
+  id                String    @id @default(cuid())
   branchId          String
   tableId           String
   guestCount        Int?
   primaryVisitorId  String?
   primaryCustomerId String?
   reservationId     String?
-  openedByType      String   // staff|system|visitor
+  openedByType      String // staff|system|visitor
   openedById        String?
-  openedAt          DateTime @default(now())
+  openedAt          DateTime  @default(now())
   closedAt          DateTime?
   closeReason       String?
-  status            String   @default("open") // open|closed
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  status            String    @default("open") // open|closed
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  branch           Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  table            Table         @relation(fields: [tableId], references: [id], onDelete: Cascade)
-  visits           Visit[]
-  carts            Cart[]
-  orders           Order[]
-  serviceRequests  ServiceRequest[]
-  reservations     Reservation[] @relation("ReservationToSession")
+  branch          Branch           @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  table           Table            @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  visits          Visit[]
+  carts           Cart[]
+  orders          Order[]
+  serviceRequests ServiceRequest[]
+  reservations    Reservation[]    @relation("ReservationToSession")
 
 }
 
 model IdentityLink {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   visitorId     String
   customerId    String
-  method        String   // phone_verify|email_verify|receipt_token|order_proof
-  confidence    String   @default("high") // low|medium|high
+  method        String // phone_verify|email_verify|receipt_token|order_proof
+  confidence    String    @default("high") // low|medium|high
   proof         Json?
-  linkedByType  String   // visitor|customer|staff
+  linkedByType  String // visitor|customer|staff
   linkedById    String?
-  linkedAt      DateTime @default(now())
+  linkedAt      DateTime  @default(now())
   revokedAt     DateTime?
   revokedReason String?
-  createdAt     DateTime @default(now())
+  createdAt     DateTime  @default(now())
 
-  visitor       Visitor   @relation(fields: [visitorId], references: [id], onDelete: Cascade)
-  customer      Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  visitor  Visitor  @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@unique([visitorId, customerId, method])
 }
@@ -272,21 +275,21 @@ model IdentityLink {
 // ──────────────────────────────────────────────────────────────────────────
 
 model Customer {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   displayName   String
-  phone         String?  @unique
-  phoneVerified Boolean  @default(false)
-  email         String?  @unique
-  emailVerified Boolean  @default(false)
+  phone         String?   @unique
+  phoneVerified Boolean   @default(false)
+  email         String?   @unique
+  emailVerified Boolean   @default(false)
   birthday      DateTime?
   language      String?
   consent       Json?
   notes         String?
   tags          String[]
-  status        String   @default("active") // active|merged|deleted
+  status        String    @default("active") // active|merged|deleted
   mergedIntoId  String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
   deletedAt     DateTime?
 
   contacts      CustomerContact[]
@@ -304,42 +307,42 @@ model Customer {
 }
 
 model CustomerContact {
-  id          String   @id @default(cuid())
-  customerId  String
-  type        String   // phone|email|whatsapp|other
-  value       String
-  isPrimary   Boolean  @default(false)
-  verified    Boolean  @default(false)
-  verifiedAt  DateTime?
-  createdAt   DateTime @default(now())
+  id         String    @id @default(cuid())
+  customerId String
+  type       String // phone|email|whatsapp|other
+  value      String
+  isPrimary  Boolean   @default(false)
+  verified   Boolean   @default(false)
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
 
-  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@unique([customerId, type, value])
 }
 
 model CustomerPreference {
-  id          String   @id @default(cuid())
-  customerId  String
-  key         String   // dietary|allergen|cuisine|seating|contact_time
-  value       String
-  source      String   @default("customer") // customer|inferred|staff
-  createdAt   DateTime @default(now())
+  id         String   @id @default(cuid())
+  customerId String
+  key        String // dietary|allergen|cuisine|seating|contact_time
+  value      String
+  source     String   @default("customer") // customer|inferred|staff
+  createdAt  DateTime @default(now())
 
-  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@unique([customerId, key])
 }
 
 model CustomerNote {
-  id          String   @id @default(cuid())
-  customerId  String
-  authorId    String?
-  visibility  String   @default("staff") // staff|private
-  body        String
-  createdAt   DateTime @default(now())
+  id         String   @id @default(cuid())
+  customerId String
+  authorId   String?
+  visibility String   @default("staff") // staff|private
+  body       String
+  createdAt  DateTime @default(now())
 
-  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -347,21 +350,21 @@ model CustomerNote {
 // ──────────────────────────────────────────────────────────────────────────
 
 model Menu {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   branchId      String
   name          String
-  locale        String   @default("en")
-  orderingMode  String   @default("dine_in") // dine_in|pickup|delivery|all
+  locale        String    @default("en")
+  orderingMode  String    @default("dine_in") // dine_in|pickup|delivery|all
   scheduleStart DateTime?
   scheduleEnd   DateTime?
-  status        String   @default("active") // draft|active|archived
-  isDefault     Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  status        String    @default("active") // draft|active|archived
+  isDefault     Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
-  branch        Branch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  categories    Category[]
-  items         MenuItem[]
+  branch     Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  categories Category[]
+  items      MenuItem[]
 
   @@unique([branchId, name, locale, orderingMode])
 }
@@ -381,10 +384,10 @@ model Category {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  menu          Menu       @relation(fields: [menuId], references: [id], onDelete: Cascade)
-  parent        Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
-  children      Category[] @relation("CategoryHierarchy")
-  items         MenuItem[]
+  menu     Menu       @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  parent   Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryHierarchy")
+  items    MenuItem[]
 
   @@unique([menuId, slug])
 }
@@ -397,56 +400,56 @@ model Allergen {
   severity  String   @default("info") // info|warning|danger
   createdAt DateTime @default(now())
 
-  items     ItemAllergen[]
+  items ItemAllergen[]
 }
 
 model MenuItem {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   menuId        String
   categoryId    String
   sku           String
   name          String
   description   String?
   imageUrl      String?
-  basePrice     Int      // minor units
-  taxCategory   String   @default("standard")
-  prepMinutes   Int      @default(15)
-  station       String   @default("kitchen") // kitchen|bar|grill|dessert|cold
-  isFeatured    Boolean  @default(false)
-  isPopular     Boolean  @default(false)
-  isSoldOut     Boolean  @default(false)
-  position      Int      @default(0)
-  visibility    String   @default("visible") // visible|hidden|scheduled
+  basePrice     Int // minor units
+  taxCategory   String    @default("standard")
+  prepMinutes   Int       @default(15)
+  station       String    @default("kitchen") // kitchen|bar|grill|dessert|cold
+  isFeatured    Boolean   @default(false)
+  isPopular     Boolean   @default(false)
+  isSoldOut     Boolean   @default(false)
+  position      Int       @default(0)
+  visibility    String    @default("visible") // visible|hidden|scheduled
   scheduleStart DateTime?
   scheduleEnd   DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
   deletedAt     DateTime?
 
-  menu            Menu              @relation(fields: [menuId], references: [id], onDelete: Cascade)
-  category        Category          @relation(fields: [categoryId], references: [id])
-  prices          Price[]
-  modifierGroups  ItemModifierGroup[]
-  availability    ItemAvailability[]
-  allergens       ItemAllergen[]
-  recipe          Recipe?
-  orderItems      OrderItem[]
-  cartItems       CartItem[]
+  menu           Menu                @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  category       Category            @relation(fields: [categoryId], references: [id])
+  prices         Price[]
+  modifierGroups ItemModifierGroup[]
+  availability   ItemAvailability[]
+  allergens      ItemAllergen[]
+  recipe         Recipe?
+  orderItems     OrderItem[]
+  cartItems      CartItem[]
 
   @@unique([menuId, sku])
 }
 
 model Price {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   menuItemId    String
-  channel       String   @default("dine_in") // dine_in|pickup|delivery|online
-  amount        Int      // minor units
-  currency      String   @default("USD")
-  effectiveFrom DateTime @default(now())
+  channel       String    @default("dine_in") // dine_in|pickup|delivery|online
+  amount        Int // minor units
+  currency      String    @default("USD")
+  effectiveFrom DateTime  @default(now())
   effectiveTo   DateTime?
-  createdAt     DateTime @default(now())
+  createdAt     DateTime  @default(now())
 
-  menuItem      MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  menuItem MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
 
 }
 
@@ -462,64 +465,64 @@ model ModifierGroup {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  options        ModifierOption[]
-  items          ItemModifierGroup[]
+  options ModifierOption[]
+  items   ItemModifierGroup[]
 }
 
 model ModifierOption {
-  id                String   @id @default(cuid())
-  modifierGroupId   String
-  name              String
-  priceDelta        Int      @default(0)
-  isDefault         Boolean  @default(false)
-  isAvailable       Boolean  @default(true)
-  position          Int      @default(0)
+  id                 String   @id @default(cuid())
+  modifierGroupId    String
+  name               String
+  priceDelta         Int      @default(0)
+  isDefault          Boolean  @default(false)
+  isAvailable        Boolean  @default(true)
+  position           Int      @default(0)
   recipeIngredientId String?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  modifierGroup     ModifierGroup      @relation(fields: [modifierGroupId], references: [id], onDelete: Cascade)
-  cartItems         CartItemModifier[]
-  orderItems        OrderItemModifier[]
+  modifierGroup ModifierGroup       @relation(fields: [modifierGroupId], references: [id], onDelete: Cascade)
+  cartItems     CartItemModifier[]
+  orderItems    OrderItemModifier[]
 }
 
 model ItemModifierGroup {
-  id              String   @id @default(cuid())
+  id              String @id @default(cuid())
   menuItemId      String
   modifierGroupId String
-  position        Int      @default(0)
+  position        Int    @default(0)
 
-  menuItem        MenuItem      @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
-  modifierGroup   ModifierGroup @relation(fields: [modifierGroupId], references: [id], onDelete: Cascade)
+  menuItem      MenuItem      @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  modifierGroup ModifierGroup @relation(fields: [modifierGroupId], references: [id], onDelete: Cascade)
 
   @@unique([menuItemId, modifierGroupId])
 }
 
 model ItemAvailability {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   menuItemId     String
   dayOfWeek      Int?
-  startTime      String?  // "HH:mm"
-  endTime        String?  // "HH:mm"
-  inStock        Boolean  @default(true)
+  startTime      String? // "HH:mm"
+  endTime        String? // "HH:mm"
+  inStock        Boolean   @default(true)
   reason         String?
   overrideByType String?
   overrideById   String?
   expiresAt      DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
-  menuItem       MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  menuItem MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
 }
 
 model ItemAllergen {
-  id          String   @id @default(cuid())
-  menuItemId  String
-  allergenId  String
-  severity    String   @default("contains") // contains|may_contain|trace
+  id         String @id @default(cuid())
+  menuItemId String
+  allergenId String
+  severity   String @default("contains") // contains|may_contain|trace
 
-  menuItem    MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
-  allergen    Allergen @relation(fields: [allergenId], references: [id], onDelete: Cascade)
+  menuItem MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  allergen Allergen @relation(fields: [allergenId], references: [id], onDelete: Cascade)
 
   @@unique([menuItemId, allergenId])
 }
@@ -529,53 +532,53 @@ model ItemAllergen {
 // ──────────────────────────────────────────────────────────────────────────
 
 model Cart {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   visitorId      String
   visitId        String?
   branchId       String
   tableSessionId String?
   customerId     String?
-  orderingMode   String   @default("dine_in")
-  status         String   @default("open") // open|submitted|abandoned|expired
+  orderingMode   String    @default("dine_in")
+  status         String    @default("open") // open|submitted|abandoned|expired
   expiresAt      DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
-  visitor       Visitor       @relation(fields: [visitorId], references: [id], onDelete: Cascade)
-  visit         Visit?        @relation(fields: [visitId], references: [id])
-  branch        Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  tableSession  TableSession? @relation(fields: [tableSessionId], references: [id])
-  items         CartItem[]
+  visitor      Visitor       @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  visit        Visit?        @relation(fields: [visitId], references: [id])
+  branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  tableSession TableSession? @relation(fields: [tableSessionId], references: [id])
+  items        CartItem[]
 
 }
 
 model CartItem {
-  id                 String   @id @default(cuid())
-  cartId             String
-  menuItemId         String
-  name               String   // snapshot
-  quantity           Int      @default(1)
-  unitPrice          Int      // snapshot minor units
-  notes              String?
+  id                  String   @id @default(cuid())
+  cartId              String
+  menuItemId          String
+  name                String // snapshot
+  quantity            Int      @default(1)
+  unitPrice           Int // snapshot minor units
+  notes               String?
   specialInstructions String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
-  cart          Cart             @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  menuItem      MenuItem         @relation(fields: [menuItemId], references: [id])
-  modifiers     CartItemModifier[]
+  cart      Cart               @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  menuItem  MenuItem           @relation(fields: [menuItemId], references: [id])
+  modifiers CartItemModifier[]
 
 }
 
 model CartItemModifier {
-  id                String   @id @default(cuid())
-  cartItemId        String
-  modifierOptionId  String
-  name              String
-  priceDelta        Int      @default(0)
+  id               String @id @default(cuid())
+  cartItemId       String
+  modifierOptionId String
+  name             String
+  priceDelta       Int    @default(0)
 
-  cartItem          CartItem      @relation(fields: [cartItemId], references: [id], onDelete: Cascade)
-  modifierOption    ModifierOption @relation(fields: [modifierOptionId], references: [id])
+  cartItem       CartItem       @relation(fields: [cartItemId], references: [id], onDelete: Cascade)
+  modifierOption ModifierOption @relation(fields: [modifierOptionId], references: [id])
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -583,40 +586,40 @@ model CartItemModifier {
 // ──────────────────────────────────────────────────────────────────────────
 
 model Order {
-  id                 String   @id @default(cuid())
-  publicReference    String   @unique
+  id                 String    @id @default(cuid())
+  publicReference    String    @unique
   branchId           String
   visitId            String?
   tableSessionId     String?
   customerId         String?
   cartId             String?
-  orderingMode       String   @default("dine_in")
+  orderingMode       String    @default("dine_in")
   tableId            String?
   tableLabel         String?
   guestCount         Int?
   staffId            String?
-  status             String   @default("submitted") // draft|submitted|accepted|preparing|ready|served|completed|cancelled|rejected
-  paymentStatus      String   @default("unpaid") // unpaid|pending|authorized|paid|partially_refunded|refunded|failed
-  subtotal           Int      @default(0)
-  discountTotal      Int      @default(0)
-  taxTotal           Int      @default(0)
-  serviceChargeTotal Int      @default(0)
-  tipTotal           Int      @default(0)
-  total              Int      @default(0)
-  currency           String   @default("USD")
+  status             String    @default("submitted") // draft|submitted|accepted|preparing|ready|served|completed|cancelled|rejected
+  paymentStatus      String    @default("unpaid") // unpaid|pending|authorized|paid|partially_refunded|refunded|failed
+  subtotal           Int       @default(0)
+  discountTotal      Int       @default(0)
+  taxTotal           Int       @default(0)
+  serviceChargeTotal Int       @default(0)
+  tipTotal           Int       @default(0)
+  total              Int       @default(0)
+  currency           String    @default("USD")
   notes              String?
   idempotencyKey     String?
-  placedAt           DateTime @default(now())
+  placedAt           DateTime  @default(now())
   completedAt        DateTime?
   cancelledAt        DateTime?
   cancelReason       String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  branch          Branch        @relation(fields: [branchId], references: [id])
-  visit           Visit?        @relation(fields: [visitId], references: [id])
-  tableSession    TableSession? @relation(fields: [tableSessionId], references: [id])
-  customer        Customer?     @relation(fields: [customerId], references: [id])
+  branch          Branch            @relation(fields: [branchId], references: [id])
+  visit           Visit?            @relation(fields: [visitId], references: [id])
+  tableSession    TableSession?     @relation(fields: [tableSessionId], references: [id])
+  customer        Customer?         @relation(fields: [customerId], references: [id])
   items           OrderItem[]
   payments        Payment[]
   refunds         Refund[]
@@ -630,9 +633,9 @@ model OrderItem {
   id           String   @id @default(cuid())
   orderId      String
   menuItemId   String
-  name         String   // snapshot
+  name         String // snapshot
   quantity     Int      @default(1)
-  unitPrice    Int      // minor units snapshot
+  unitPrice    Int // minor units snapshot
   lineSubtotal Int
   lineTax      Int      @default(0)
   lineTotal    Int
@@ -643,45 +646,45 @@ model OrderItem {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  order         Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  menuItem      MenuItem            @relation(fields: [menuItemId], references: [id])
-  modifiers     OrderItemModifier[]
+  order     Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem  MenuItem            @relation(fields: [menuItemId], references: [id])
+  modifiers OrderItemModifier[]
 
 }
 
 model OrderItemModifier {
-  id                String   @id @default(cuid())
-  orderItemId       String
-  modifierOptionId  String
-  name              String
-  priceDelta        Int      @default(0)
+  id               String @id @default(cuid())
+  orderItemId      String
+  modifierOptionId String
+  name             String
+  priceDelta       Int    @default(0)
 
-  orderItem         OrderItem      @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
-  modifierOption    ModifierOption @relation(fields: [modifierOptionId], references: [id])
+  orderItem      OrderItem      @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  modifierOption ModifierOption @relation(fields: [modifierOptionId], references: [id])
 }
 
 model OrderTransition {
-  id          String   @id @default(cuid())
-  orderId     String
-  fromStatus  String?
-  toStatus    String
-  actorType   String   // staff|system|customer|visitor
-  actorId     String?
-  reason      String?
-  metadata    Json?
-  createdAt   DateTime @default(now())
+  id         String   @id @default(cuid())
+  orderId    String
+  fromStatus String?
+  toStatus   String
+  actorType  String // staff|system|customer|visitor
+  actorId    String?
+  reason     String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
 
-  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
 }
 
 model Payment {
-  id                String   @id @default(cuid())
+  id                String    @id @default(cuid())
   orderId           String
-  method            String   // cash|card_online|card_manual|wallet|comp
-  status            String   @default("pending") // pending|authorized|captured|refunded|failed|cancelled
-  amount            Int      // minor units
-  currency          String   @default("USD")
+  method            String // cash|card_online|card_manual|wallet|comp
+  status            String    @default("pending") // pending|authorized|captured|refunded|failed|cancelled
+  amount            Int // minor units
+  currency          String    @default("USD")
   providerName      String?
   providerRef       String?
   authorizedAt      DateTime?
@@ -690,27 +693,27 @@ model Payment {
   failureReason     String?
   idempotencyKey    String?
   receivedByStaffId String?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  refunds           Refund[]
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  refunds Refund[]
 
   @@unique([idempotencyKey])
 }
 
 model Refund {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   paymentId   String
   orderId     String
   amount      Int
   reason      String
-  status      String   @default("pending") // pending|processed|failed
+  status      String    @default("pending") // pending|processed|failed
   processedAt DateTime?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
 
-  payment     Payment  @relation(fields: [paymentId], references: [id])
-  order       Order    @relation(fields: [orderId], references: [id])
+  payment Payment @relation(fields: [paymentId], references: [id])
+  order   Order   @relation(fields: [orderId], references: [id])
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -718,28 +721,28 @@ model Refund {
 // ──────────────────────────────────────────────────────────────────────────
 
 model ServiceRequest {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   branchId        String
   tableSessionId  String?
   orderId         String?
   visitorId       String?
   visitId         String?
-  type            String   // water|bill|cutlery|help|custom
-  status          String   @default("new") // new|acknowledged|in_progress|completed|cancelled
-  priority        String   @default("normal") // low|normal|high|urgent
+  type            String // water|bill|cutlery|help|custom
+  status          String    @default("new") // new|acknowledged|in_progress|completed|cancelled
+  priority        String    @default("normal") // low|normal|high|urgent
   notes           String?
   assignedToId    String?
   acknowledgedAt  DateTime?
   resolvedAt      DateTime?
   resolutionNotes String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  branch        Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  tableSession  TableSession? @relation(fields: [tableSessionId], references: [id])
-  order         Order?        @relation(fields: [orderId], references: [id])
-  visitor       Visitor?      @relation(fields: [visitorId], references: [id])
-  visit         Visit?        @relation(fields: [visitId], references: [id])
+  branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  tableSession TableSession? @relation(fields: [tableSessionId], references: [id])
+  order        Order?        @relation(fields: [orderId], references: [id])
+  visitor      Visitor?      @relation(fields: [visitorId], references: [id])
+  visit        Visit?        @relation(fields: [visitId], references: [id])
 
 }
 
@@ -748,59 +751,59 @@ model ServiceRequest {
 // ──────────────────────────────────────────────────────────────────────────
 
 model Offer {
-  id              String   @id @default(cuid())
-  branchId        String
-  code            String?  @unique
-  name            String
-  description     String?
-  type            String   // fixed_amount|percentage|item_reward|bundle|first_visit|birthday
-  valueType       String?  // amount|percent
-  value           Int?
-  minSpend        Int?
-  applicableMode  String   @default("all") // dine_in|pickup|delivery|all
-  maxRedemptions  Int?
+  id               String    @id @default(cuid())
+  branchId         String
+  code             String?   @unique
+  name             String
+  description      String?
+  type             String // fixed_amount|percentage|item_reward|bundle|first_visit|birthday
+  valueType        String? // amount|percent
+  value            Int?
+  minSpend         Int?
+  applicableMode   String    @default("all") // dine_in|pickup|delivery|all
+  maxRedemptions   Int?
   perCustomerLimit Int?
-  perDayLimit     Int?
-  startsAt        DateTime?
-  endsAt          DateTime?
-  combinable      Boolean  @default(false)
-  priority        Int      @default(0)
-  status          String   @default("active") // draft|active|paused|expired
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  perDayLimit      Int?
+  startsAt         DateTime?
+  endsAt           DateTime?
+  combinable       Boolean   @default(false)
+  priority         Int       @default(0)
+  status           String    @default("active") // draft|active|paused|expired
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
-  branch          Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  rules           OfferRule[]
-  redemptions     OfferRedemption[]
+  branch      Branch            @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  rules       OfferRule[]
+  redemptions OfferRedemption[]
 
 }
 
 model OfferRule {
-  id          String   @id @default(cuid())
-  offerId     String
-  kind        String   // item|category|daypart|segment|channel
-  targetId    String?
-  operator    String   @default("eq") // eq|in|gte|lte
-  value       String?
+  id       String  @id @default(cuid())
+  offerId  String
+  kind     String // item|category|daypart|segment|channel
+  targetId String?
+  operator String  @default("eq") // eq|in|gte|lte
+  value    String?
 
-  offer       Offer    @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  offer Offer @relation(fields: [offerId], references: [id], onDelete: Cascade)
 }
 
 model OfferRedemption {
-  id              String   @id @default(cuid())
-  offerId         String
-  orderId         String?
-  customerId      String?
-  visitorId       String?
-  discountAmount  Int
-  status          String   @default("reserved") // reserved|applied|released|reversed
-  reservedAt      DateTime @default(now())
-  appliedAt       DateTime?
-  releasedAt      DateTime?
-  reversedAt      DateTime?
-  createdAt       DateTime @default(now())
+  id             String    @id @default(cuid())
+  offerId        String
+  orderId        String?
+  customerId     String?
+  visitorId      String?
+  discountAmount Int
+  status         String    @default("reserved") // reserved|applied|released|reversed
+  reservedAt     DateTime  @default(now())
+  appliedAt      DateTime?
+  releasedAt     DateTime?
+  reversedAt     DateTime?
+  createdAt      DateTime  @default(now())
 
-  offer           Offer    @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  offer Offer @relation(fields: [offerId], references: [id], onDelete: Cascade)
 
 }
 
@@ -816,24 +819,24 @@ model LoyaltyAccount {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  customer         Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 }
 
 model LoyaltyLedgerEntry {
-  id           String   @id @default(cuid())
-  customerId   String
-  type         String   // earn|redeem|expire|adjust|reverse
-  points       Int      // signed
-  balance      Int      // balance after entry
-  sourceType   String?
-  sourceId     String?
-  reason       String?
-  expiresAt    DateTime?
-  createdAt    DateTime @default(now())
+  id            String    @id @default(cuid())
+  customerId    String
+  type          String // earn|redeem|expire|adjust|reverse
+  points        Int // signed
+  balance       Int // balance after entry
+  sourceType    String?
+  sourceId      String?
+  reason        String?
+  expiresAt     DateTime?
+  createdAt     DateTime  @default(now())
   createdByType String?
-  createdById  String?
+  createdById   String?
 
-  customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
 }
 
@@ -842,74 +845,74 @@ model LoyaltyLedgerEntry {
 // ──────────────────────────────────────────────────────────────────────────
 
 model Ingredient {
-  id              String   @id @default(cuid())
-  branchId        String
-  sku             String
-  name            String
-  category        String?
-  baseUnit        String
-  purchaseUnit    String?
-  conversionFactor Float   @default(1)
-  reorderLevel    Float    @default(0)
-  reorderQty      Float    @default(0)
-  lastCostPerBase Float    @default(0)
-  storageLocation String?
-  shelfLifeDays   Int?
-  status          String   @default("active")
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id               String   @id @default(cuid())
+  branchId         String
+  sku              String
+  name             String
+  category         String?
+  baseUnit         String
+  purchaseUnit     String?
+  conversionFactor Float    @default(1)
+  reorderLevel     Float    @default(0)
+  reorderQty       Float    @default(0)
+  lastCostPerBase  Float    @default(0)
+  storageLocation  String?
+  shelfLifeDays    Int?
+  status           String   @default("active")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
-  branch            Branch             @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  stockMovements    StockMovement[]
-  recipeIngredients RecipeIngredient[]
+  branch             Branch              @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  stockMovements     StockMovement[]
+  recipeIngredients  RecipeIngredient[]
   purchaseOrderLines PurchaseOrderLine[]
 
   @@unique([branchId, sku])
 }
 
 model StockMovement {
-  id            String   @id @default(cuid())
-  ingredientId  String
-  type          String   // opening|receive|consume|waste|transfer|count_adjust|return|production|reversal
-  quantity      Float
-  unitCost      Float    @default(0)
-  reference     String?
-  reason        String?
-  actorType     String?
-  actorId       String?
-  occurredAt    DateTime @default(now())
-  createdAt     DateTime @default(now())
+  id           String   @id @default(cuid())
+  ingredientId String
+  type         String // opening|receive|consume|waste|transfer|count_adjust|return|production|reversal
+  quantity     Float
+  unitCost     Float    @default(0)
+  reference    String?
+  reason       String?
+  actorType    String?
+  actorId      String?
+  occurredAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
 
-  ingredient    Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
 
 }
 
 model Recipe {
-  id            String   @id @default(cuid())
-  menuItemId    String   @unique
-  version       Int      @default(1)
-  yieldPortions Int      @default(1)
-  prepLossPct   Float    @default(0)
-  effectiveFrom DateTime @default(now())
+  id            String    @id @default(cuid())
+  menuItemId    String    @unique
+  version       Int       @default(1)
+  yieldPortions Int       @default(1)
+  prepLossPct   Float     @default(0)
+  effectiveFrom DateTime  @default(now())
   effectiveTo   DateTime?
-  status        String   @default("active")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  status        String    @default("active")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
-  menuItem      MenuItem          @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
-  ingredients   RecipeIngredient[]
+  menuItem    MenuItem           @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  ingredients RecipeIngredient[]
 }
 
 model RecipeIngredient {
-  id            String   @id @default(cuid())
-  recipeId      String
-  ingredientId  String
-  quantity      Float
-  unit          String
-  prepLossPct   Float    @default(0)
+  id           String @id @default(cuid())
+  recipeId     String
+  ingredientId String
+  quantity     Float
+  unit         String
+  prepLossPct  Float  @default(0)
 
-  recipe        Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
-  ingredient    Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  recipe     Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
 
   @@unique([recipeId, ingredientId])
 }
@@ -919,57 +922,57 @@ model RecipeIngredient {
 // ──────────────────────────────────────────────────────────────────────────
 
 model Supplier {
-  id            String   @id @default(cuid())
-  name          String
-  contactName   String?
-  phone         String?
-  email         String?
-  address       String?
-  leadTimeDays  Int?
-  paymentTerms  String?
-  status        String   @default("active")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id           String   @id @default(cuid())
+  name         String
+  contactName  String?
+  phone        String?
+  email        String?
+  address      String?
+  leadTimeDays Int?
+  paymentTerms String?
+  status       String   @default("active")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   purchaseOrders PurchaseOrder[]
 }
 
 model PurchaseOrder {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   branchId      String
   supplierId    String
-  poNumber      String   @unique
-  status        String   @default("draft") // draft|sent|partially_received|received|cancelled
-  totalAmount   Int      @default(0)
-  currency      String   @default("USD")
+  poNumber      String    @unique
+  status        String    @default("draft") // draft|sent|partially_received|received|cancelled
+  totalAmount   Int       @default(0)
+  currency      String    @default("USD")
   expectedAt    DateTime?
   receivedAt    DateTime?
   notes         String?
   createdByType String?
   createdById   String?
   approvedById  String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
-  branch        Branch             @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  supplier      Supplier           @relation(fields: [supplierId], references: [id])
-  lines         PurchaseOrderLine[]
-  receipts      GoodsReceipt[]
+  branch   Branch              @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  supplier Supplier            @relation(fields: [supplierId], references: [id])
+  lines    PurchaseOrderLine[]
+  receipts GoodsReceipt[]
 
 }
 
 model PurchaseOrderLine {
-  id                String   @id @default(cuid())
-  purchaseOrderId   String
-  ingredientId      String
-  quantityOrdered   Float
-  quantityReceived  Float    @default(0)
-  unitCost          Float
-  unit              String
-  notes             String?
+  id               String  @id @default(cuid())
+  purchaseOrderId  String
+  ingredientId     String
+  quantityOrdered  Float
+  quantityReceived Float   @default(0)
+  unitCost         Float
+  unit             String
+  notes            String?
 
-  purchaseOrder     PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
-  ingredient        Ingredient    @relation(fields: [ingredientId], references: [id])
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  ingredient    Ingredient    @relation(fields: [ingredientId], references: [id])
 }
 
 model GoodsReceipt {
@@ -981,7 +984,7 @@ model GoodsReceipt {
   invoiceAmount   Int?
   notes           String?
 
-  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -989,28 +992,28 @@ model GoodsReceipt {
 // ──────────────────────────────────────────────────────────────────────────
 
 model CashDrawer {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   branchId       String
   staffId        String?
-  openedAt       DateTime @default(now())
+  openedAt       DateTime  @default(now())
   closedAt       DateTime?
-  openingFloat   Int      @default(0)
+  openingFloat   Int       @default(0)
   expectedTotal  Int?
   actualTotal    Int?
   variance       Int?
   varianceReason String?
-  status         String   @default("open") // open|closed|reconciled
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  status         String    @default("open") // open|closed|reconciled
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
-  branch         Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  movements      CashMovement[]
+  branch    Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  movements CashMovement[]
 }
 
 model CashMovement {
   id           String   @id @default(cuid())
   cashDrawerId String
-  type         String   // paid_in|paid_out|sale|refund|safe_drop
+  type         String // paid_in|paid_out|sale|refund|safe_drop
   amount       Int
   reason       String?
   reference    String?
@@ -1018,7 +1021,7 @@ model CashMovement {
   actorId      String?
   occurredAt   DateTime @default(now())
 
-  cashDrawer   CashDrawer @relation(fields: [cashDrawerId], references: [id], onDelete: Cascade)
+  cashDrawer CashDrawer @relation(fields: [cashDrawerId], references: [id], onDelete: Cascade)
 }
 
 model Expense {
@@ -1036,27 +1039,27 @@ model Expense {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  branch        Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
 }
 
 model BusinessDay {
-  id                 String   @id @default(cuid())
+  id                 String    @id @default(cuid())
   branchId           String
-  businessDate       DateTime @unique
+  businessDate       DateTime  @unique
   openedAt           DateTime?
   closedAt           DateTime?
-  grossSales         Int      @default(0)
-  netSales           Int      @default(0)
-  refundsTotal       Int      @default(0)
-  discountsTotal     Int      @default(0)
-  taxTotal           Int      @default(0)
-  serviceChargeTotal Int      @default(0)
-  tipTotal           Int      @default(0)
-  status             String   @default("open") // open|closed|reconciled
+  grossSales         Int       @default(0)
+  netSales           Int       @default(0)
+  refundsTotal       Int       @default(0)
+  discountsTotal     Int       @default(0)
+  taxTotal           Int       @default(0)
+  serviceChargeTotal Int       @default(0)
+  tipTotal           Int       @default(0)
+  status             String    @default("open") // open|closed|reconciled
   closedById         String?
   notes              String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -1072,75 +1075,75 @@ model Role {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  employees   EmployeeRole[]
+  employees EmployeeRole[]
 }
 
 model Employee {
-  id              String   @id @default(cuid())
-  branchId        String?
-  employeeCode    String   @unique
-  displayName     String
-  phone           String?
-  email           String?  @unique
-  status          String   @default("active") // active|inactive|terminated
-  employmentType  String   @default("full_time") // full_time|part_time|contractor
-  startDate       DateTime?
-  endDate         DateTime?
+  id               String    @id @default(cuid())
+  branchId         String?
+  employeeCode     String    @unique
+  displayName      String
+  phone            String?
+  email            String?   @unique
+  status           String    @default("active") // active|inactive|terminated
+  employmentType   String    @default("full_time") // full_time|part_time|contractor
+  startDate        DateTime?
+  endDate          DateTime?
   emergencyContact String?
-  skills          String[]
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  deletedAt       DateTime?
+  skills           String[]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
 
-  branch          Branch?             @relation(fields: [branchId], references: [id])
-  roles           EmployeeRole[]
-  shifts          Shift[]
-  attendance      AttendanceRecord[]
-  auditLogs       AuditLog[]
+  branch     Branch?            @relation(fields: [branchId], references: [id])
+  roles      EmployeeRole[]
+  shifts     Shift[]
+  attendance AttendanceRecord[]
+  auditLogs  AuditLog[]
 }
 
 model EmployeeRole {
-  id          String   @id @default(cuid())
-  employeeId  String
-  roleId      String
-  branchId    String?
-  assignedAt  DateTime @default(now())
-  revokedAt   DateTime?
+  id         String    @id @default(cuid())
+  employeeId String
+  roleId     String
+  branchId   String?
+  assignedAt DateTime  @default(now())
+  revokedAt  DateTime?
 
-  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  role        Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  role     Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
   @@unique([employeeId, roleId, branchId])
 }
 
 model Shift {
-  id          String   @id @default(cuid())
-  branchId    String
-  employeeId  String
-  startsAt    DateTime
-  endsAt      DateTime
-  role        String?
-  station     String?
-  status      String   @default("scheduled") // scheduled|active|completed|cancelled|no_show
-  notes       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String   @id @default(cuid())
+  branchId   String
+  employeeId String
+  startsAt   DateTime
+  endsAt     DateTime
+  role       String?
+  station    String?
+  status     String   @default("scheduled") // scheduled|active|completed|cancelled|no_show
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
-  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 }
 
 model AttendanceRecord {
-  id            String   @id @default(cuid())
-  employeeId    String
-  shiftId       String?
-  clockInAt     DateTime
-  clockOutAt    DateTime?
-  method        String   @default("manual")
-  approvedById  String?
-  notes         String?
-  createdAt     DateTime @default(now())
+  id           String    @id @default(cuid())
+  employeeId   String
+  shiftId      String?
+  clockInAt    DateTime
+  clockOutAt   DateTime?
+  method       String    @default("manual")
+  approvedById String?
+  notes        String?
+  createdAt    DateTime  @default(now())
 
-  employee      Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -1148,60 +1151,60 @@ model AttendanceRecord {
 // ──────────────────────────────────────────────────────────────────────────
 
 model Announcement {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   branchId    String
   title       String
   body        String
-  severity    String   @default("info")
-  audience    String   @default("all")
-  startsAt    DateTime @default(now())
+  severity    String    @default("info")
+  audience    String    @default("all")
+  startsAt    DateTime  @default(now())
   endsAt      DateTime?
-  dismissible Boolean  @default(true)
-  status      String   @default("active")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  dismissible Boolean   @default(true)
+  status      String    @default("active")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-  branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
 }
 
 model ContentPage {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   branchId       String
   slug           String
   title          String
   body           String
-  locale         String   @default("en")
-  status         String   @default("draft") // draft|published|archived
+  locale         String    @default("en")
+  status         String    @default("draft") // draft|published|archived
   publishedAt    DateTime?
   seoTitle       String?
   seoDescription String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
-  branch         Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
   @@unique([branchId, slug, locale])
 }
 
 model Campaign {
-  id            String   @id @default(cuid())
-  branchId      String
-  name          String
-  objective     String?
-  status        String   @default("draft") // draft|scheduled|active|paused|completed
-  channel       String
-  content       String
-  startsAt      DateTime?
-  endsAt        DateTime?
-  budgetCents   Int?
-  audienceJson  Json?
-  offerId       String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id           String    @id @default(cuid())
+  branchId     String
+  name         String
+  objective    String?
+  status       String    @default("draft") // draft|scheduled|active|paused|completed
+  channel      String
+  content      String
+  startsAt     DateTime?
+  endsAt       DateTime?
+  budgetCents  Int?
+  audienceJson Json?
+  offerId      String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 }
 
 model Notification {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   branchId      String?
   customerId    String?
   type          String
@@ -1210,15 +1213,15 @@ model Notification {
   subject       String?
   body          String
   dedupKey      String?
-  status        String   @default("pending")
+  status        String    @default("pending")
   scheduledAt   DateTime?
   sentAt        DateTime?
   failureReason String?
   metadata      Json?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
-  customer      Customer? @relation(fields: [customerId], references: [id])
+  customer Customer? @relation(fields: [customerId], references: [id])
 
   @@unique([dedupKey])
 }
@@ -1240,50 +1243,50 @@ model WifiCredential {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
-  branch              Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
   @@unique([branchId, ssid])
 }
 
 model Review {
-  id             String   @id @default(cuid())
-  branchId       String
-  customerId     String?
-  visitorId      String?
-  orderId        String?
-  source         String   @default("internal")
-  rating         Int
-  title          String?
-  body           String?
-  status         String   @default("pending")
-  responseBody   String?
-  respondedAt    DateTime?
-  respondedById  String?
-  publishedAt    DateTime?
-  createdAt      DateTime @default(now())
+  id            String    @id @default(cuid())
+  branchId      String
+  customerId    String?
+  visitorId     String?
+  orderId       String?
+  source        String    @default("internal")
+  rating        Int
+  title         String?
+  body          String?
+  status        String    @default("pending")
+  responseBody  String?
+  respondedAt   DateTime?
+  respondedById String?
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
 
-  customer       Customer? @relation(fields: [customerId], references: [id])
-  visitor        Visitor?  @relation(fields: [visitorId], references: [id])
+  customer Customer? @relation(fields: [customerId], references: [id])
+  visitor  Visitor?  @relation(fields: [visitorId], references: [id])
 }
 
 model Feedback {
-  id                 String   @id @default(cuid())
-  branchId           String
-  customerId         String?
-  visitorId          String?
-  orderId            String?
-  rating             Int
-  topics             String[]
-  body               String?
-  permissionToContact Boolean @default(false)
-  status             String   @default("new")
-  assigneeId         String?
-  resolutionNotes    String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id                  String   @id @default(cuid())
+  branchId            String
+  customerId          String?
+  visitorId           String?
+  orderId             String?
+  rating              Int
+  topics              String[]
+  body                String?
+  permissionToContact Boolean  @default(false)
+  status              String   @default("new")
+  assigneeId          String?
+  resolutionNotes     String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
-  customer           Customer? @relation(fields: [customerId], references: [id])
-  visitor            Visitor?  @relation(fields: [visitorId], references: [id])
+  customer Customer? @relation(fields: [customerId], references: [id])
+  visitor  Visitor?  @relation(fields: [visitorId], references: [id])
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -1291,33 +1294,33 @@ model Feedback {
 // ──────────────────────────────────────────────────────────────────────────
 
 model Reservation {
-  id                 String   @id @default(cuid())
-  branchId           String
-  tableId            String?
-  customerId         String?
-  partySize          Int
-  reservedAt         DateTime
-  durationMinutes    Int      @default(90)
-  status             String   @default("pending") // pending|confirmed|arrived|seated|completed|cancelled|no_show
-  source             String   @default("public")
-  contactName        String
-  contactPhone       String?
-  contactEmail       String?
-  notes              String?
-  depositAmount      Int?
-  depositStatus      String?
-  confirmationToken  String?  @unique
-  confirmedAt        DateTime?
-  cancelledAt        DateTime?
-  cancelReason       String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id                String    @id @default(cuid())
+  branchId          String
+  tableId           String?
+  customerId        String?
+  partySize         Int
+  reservedAt        DateTime
+  durationMinutes   Int       @default(90)
+  status            String    @default("pending") // pending|confirmed|arrived|seated|completed|cancelled|no_show
+  source            String    @default("public")
+  contactName       String
+  contactPhone      String?
+  contactEmail      String?
+  notes             String?
+  depositAmount     Int?
+  depositStatus     String?
+  confirmationToken String?   @unique
+  confirmedAt       DateTime?
+  cancelledAt       DateTime?
+  cancelReason      String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  branch             Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  table              Table?        @relation(fields: [tableId], references: [id])
-  customer           Customer?     @relation(fields: [customerId], references: [id])
-  tableSession       TableSession[] @relation("ReservationToSession")
-  tableSessionId     String?
+  branch         Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  table          Table?         @relation(fields: [tableId], references: [id])
+  customer       Customer?      @relation(fields: [customerId], references: [id])
+  tableSession   TableSession[] @relation("ReservationToSession")
+  tableSessionId String?
 
 }
 
@@ -1344,9 +1347,9 @@ model AuditLog {
   correlationId String?
   createdAt     DateTime @default(now())
 
-  visitor       Visitor?  @relation(fields: [visitorId], references: [id])
-  employee      Employee? @relation(fields: [employeeId], references: [id])
-  branch        Branch?   @relation(fields: [branchId], references: [id])
+  visitor  Visitor?  @relation(fields: [visitorId], references: [id])
+  employee Employee? @relation(fields: [employeeId], references: [id])
+  branch   Branch?   @relation(fields: [branchId], references: [id])
 
 }
 
@@ -1375,6 +1378,8 @@ model User {
   accounts    Account[]
   members     Member[]
   invitations Invitation[]
+
+  @@map("User")
 }
 
 model Session {
@@ -1389,6 +1394,9 @@ model Session {
   activeOrganizationId String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("Session")
 }
 
 model Account {
@@ -1407,6 +1415,9 @@ model Account {
   updatedAt             DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("Account")
 }
 
 model Verification {
@@ -1416,6 +1427,9 @@ model Verification {
   expiresAt  DateTime
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("Verification")
 }
 
 model Member {
@@ -1429,6 +1443,9 @@ model Member {
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, userId])
+  @@index([organizationId])
+  @@index([userId])
+  @@map("Member")
 }
 
 model Invitation {
@@ -1442,4 +1459,9 @@ model Invitation {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+  createdAt    DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("Invitation")
 }

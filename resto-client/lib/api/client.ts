@@ -1,0 +1,245 @@
+/**
+ * Frontend API client.
+ *
+ * Thin wrapper around `fetch` that:
+ *   - Includes `credentials: "include"` so Better Auth's session cookie
+ *     is sent on every request
+ *   - Unwraps the backend's `{ success, data } | { success: false, error }`
+ *     envelope and returns `data` on success
+ *   - Throws a typed `ApiClientError` on failure (or HTTP non-2xx)
+ *
+ * Used by the TanStack Query hooks under `components/dashboard/queries/`.
+ *
+ * For server components we DO NOT use this — we use Better Auth's
+ * `auth.api.getSession({ headers })` directly to call the handler
+ * functions. That stays server-only because Prisma is in the same
+ * process. The `withTenant` guard handles session resolution.
+ */
+
+// ────────────────────────────────────────────────────────────────────────
+// Error type
+// ────────────────────────────────────────────────────────────────────────
+
+export class ApiClientError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly details: unknown
+
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: unknown,
+  ) {
+    super(message)
+    this.name = "ApiClientError"
+    this.status = status
+    this.code = code
+    this.details = details
+  }
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Envelope shape — mirrors `app/api/_shared/envelope.ts`
+// ────────────────────────────────────────────────────────────────────────
+
+type OkEnvelope<T> = { success: true; data: T }
+type ErrEnvelope = {
+  success: false
+  error: { code: string; message: string; details?: unknown }
+}
+type Envelope<T> = OkEnvelope<T> | ErrEnvelope
+
+// ────────────────────────────────────────────────────────────────────────
+// Fetch helper
+// ────────────────────────────────────────────────────────────────────────
+
+const BASE = process.env["NEXT_PUBLIC_APP_URL"] ?? ""
+
+type FetchInit = Omit<RequestInit, "body"> & {
+  json?: unknown
+  body?: BodyInit
+}
+
+export type { FetchInit }
+
+export async function apiFetch<T = unknown>(
+  path: string,
+  init: FetchInit = {},
+): Promise<T> {
+  const { json, body, headers, ...rest } = init
+  const isJson = json !== undefined
+
+  const res = await fetch(`${BASE}${path}`, {
+    ...rest,
+    credentials: "include",
+    headers: {
+      ...(isJson ? { "Content-Type": "application/json" } : {}),
+      Accept: "application/json",
+      ...(headers ?? {}),
+    },
+    body: json !== undefined ? JSON.stringify(json) : body,
+    // Server Components pass through; client components always get fresh data.
+    cache: rest.cache ?? "no-store",
+  })
+
+  // 204 No Content / empty body
+  if (res.status === 204) return undefined as T
+
+  // Try to parse the envelope; if parsing fails, raise a generic error.
+  let payload: Envelope<T> | null = null
+  try {
+    payload = (await res.json()) as Envelope<T>
+  } catch {
+    if (res.ok) return undefined as T
+    throw new ApiClientError(
+      res.status,
+      "PARSE_ERROR",
+      `Failed to parse response from ${path}`,
+    )
+  }
+
+  if (payload && payload.success === true) {
+    return payload.data
+  }
+
+  // Envelope-shaped error
+  if (payload && payload.success === false) {
+    throw new ApiClientError(
+      res.status,
+      payload.error.code,
+      payload.error.message,
+      payload.error.details,
+    )
+  }
+
+  // Non-envelope error response (e.g. Better Auth's own shape)
+  if (!res.ok) {
+    throw new ApiClientError(
+      res.status,
+      "HTTP_ERROR",
+      `Request failed: ${res.status} ${res.statusText}`,
+    )
+  }
+  return payload as unknown as T
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Convenience helpers
+// ────────────────────────────────────────────────────────────────────────
+
+export const api = {
+  get: <T>(path: string, init?: FetchInit & { query?: Record<string, unknown> }) => {
+    const { query, ...rest } = init ?? {}
+    const fullPath = query ? appendQuery(path, query) : path
+    return apiFetch<T>(fullPath, { ...rest, method: "GET" })
+  },
+  post: <T>(path: string, json?: unknown, init?: FetchInit) =>
+    apiFetch<T>(path, { ...init, method: "POST", json }),
+  patch: <T>(path: string, json?: unknown, init?: FetchInit) =>
+    apiFetch<T>(path, { ...init, method: "PATCH", json }),
+  put: <T>(path: string, json?: unknown, init?: FetchInit) =>
+    apiFetch<T>(path, { ...init, method: "PUT", json }),
+  delete: <T>(path: string, init?: FetchInit) =>
+    apiFetch<T>(path, { ...init, method: "DELETE" }),
+}
+
+function appendQuery(
+  path: string,
+  query: Record<string, unknown>,
+): string {
+  const usp = new URLSearchParams()
+  for (const [k, v] of Object.entries(query)) {
+    if (v === undefined || v === null) continue
+    usp.set(k, String(v))
+  }
+  const qs = usp.toString()
+  if (!qs) return path
+  return path.includes("?") ? `${path}&${qs}` : `${path}?${qs}`
+}
+
+export function extractErrorMessage(err: unknown): string {
+  if (err instanceof ApiClientError) return err.message
+  if (err instanceof Error) return err.message
+  return "Something went wrong"
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Query-key factory — single source of truth for cache keys
+// ────────────────────────────────────────────────────────────────────────
+
+export const qkeys = {
+  all: ["app"] as const,
+  overview: {
+    today: () => [...qkeys.all, "overview", "today"] as const,
+    kds: () => [...qkeys.all, "overview", "kds"] as const,
+  },
+  orders: {
+    list: (params?: Record<string, unknown>) =>
+      [...qkeys.all, "orders", "list", params ?? {}] as const,
+    detail: (id: string) =>
+      [...qkeys.all, "orders", "detail", id] as const,
+    items: (id: string) =>
+      [...qkeys.all, "orders", "items", id] as const,
+  },
+  kds: {
+    list: (branchId?: string, station?: string) =>
+      [...qkeys.all, "kds", "list", branchId ?? "none", station ?? "all"] as const,
+  },
+  tables: {
+    list: () => [...qkeys.all, "tables", "list"] as const,
+    session: (id: string) =>
+      [...qkeys.all, "tables", "session", id] as const,
+  },
+  inventory: {
+    ingredients: (filter?: Record<string, unknown>) =>
+      [...qkeys.all, "inventory", "ingredients", filter ?? {}] as const,
+    movements: (id: string) =>
+      [...qkeys.all, "inventory", "movements", id] as const,
+    recipes: () => [...qkeys.all, "inventory", "recipes"] as const,
+    suppliers: () => [...qkeys.all, "inventory", "suppliers"] as const,
+    purchaseOrders: (filter?: Record<string, unknown>) =>
+      [...qkeys.all, "inventory", "purchase-orders", filter ?? {}] as const,
+  },
+  finance: {
+    sales: (branchId?: string, from?: string, to?: string) =>
+      [...qkeys.all, "finance", "sales", branchId ?? "none", from ?? "today", to ?? "now"] as const,
+    refunds: (branchId?: string) =>
+      [...qkeys.all, "finance", "refunds", branchId ?? "none"] as const,
+    cashDrawers: (branchId?: string, status?: string) =>
+      [...qkeys.all, "finance", "cash-drawers", branchId ?? "none", status ?? "all"] as const,
+    expenses: (branchId?: string, status?: string) =>
+      [...qkeys.all, "finance", "expenses", branchId ?? "none", status ?? "all"] as const,
+  },
+  menu: {
+    items: (filter?: Record<string, unknown>) =>
+      [...qkeys.all, "menu", "items", filter ?? {}] as const,
+    item: (id: string) => [...qkeys.all, "menu", "item", id] as const,
+    categories: (menuId?: string) =>
+      [...qkeys.all, "menu", "categories", menuId ?? "all"] as const,
+  },
+  customers: {
+    list: (filter?: Record<string, unknown>) =>
+      [...qkeys.all, "customers", "list", filter ?? {}] as const,
+    detail: (id: string) =>
+      [...qkeys.all, "customers", "detail", id] as const,
+    loyalty: (id: string) =>
+      [...qkeys.all, "customers", "loyalty", id] as const,
+  },
+  employees: {
+    list: () => [...qkeys.all, "employees", "list"] as const,
+    detail: (id: string) =>
+      [...qkeys.all, "employees", "detail", id] as const,
+    shifts: (id: string) =>
+      [...qkeys.all, "employees", "shifts", id] as const,
+  },
+  serviceRequests: {
+    list: (branchId?: string, status?: string) =>
+      [...qkeys.all, "service-requests", "list", branchId ?? "none", status ?? "all"] as const,
+  },
+  offers: {
+    list: () => [...qkeys.all, "offers", "list"] as const,
+    redemptions: (id: string) =>
+      [...qkeys.all, "offers", "redemptions", id] as const,
+  },
+}

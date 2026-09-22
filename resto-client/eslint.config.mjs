@@ -5,6 +5,15 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // eslint-plugin-react@7.37.5 (pulled in transitively) is incompatible with
+  // ESLint v10 — every rule throws `getFilename is not a function` from the
+  // rule loader. Disable the whole plugin prefix until it ships a fix; the
+  // Next config's other rules still cover JSX a11y & hooks.
+  {
+    rules: {
+      "react/": "off",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

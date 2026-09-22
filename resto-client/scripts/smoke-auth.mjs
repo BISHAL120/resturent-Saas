@@ -35,7 +35,13 @@ function captureCookies(res) {
 }
 
 async function call(method, path, body, { asUser = true } = {}) {
-  const headers = { "Content-Type": "application/json" }
+  const headers = {
+    "Content-Type": "application/json",
+    // Better Auth rejects POSTs without an Origin (CSRF defense). Always
+    // set it to the dev server's origin so the smoke script works on
+    // any host without flagging every BA call as 403 MISSING_OR_NULL_ORIGIN.
+    Origin: BASE,
+  }
   if (asUser && jar.size > 0) headers.Cookie = cookieHeader()
   const res = await fetch(`${BASE}${path}`, {
     method,

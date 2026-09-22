@@ -63,10 +63,7 @@ export const DELETE = withApi(
         "Only owners and admins can cancel invitations",
       )
     }
-    const { invitationId } = await parseParams(
-      { params: (ctx as unknown as { params: unknown }).params },
-      paramsSchema,
-    )
+    const { invitationId } = await parseParams(ctx, paramsSchema)
 
     const existing = await prisma.invitation.findUnique({ where: { id: invitationId } })
     if (!existing) throw new NotFoundError("Invitation", invitationId)

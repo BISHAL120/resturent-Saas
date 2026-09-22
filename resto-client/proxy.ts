@@ -21,6 +21,12 @@ import { NextResponse, type NextRequest } from "next/server"
 const PROTECTED_PREFIXES = ["/dashboard", "/admin"]
 const SIGN_IN_PATH = "/sign-in"
 
+// Must match `advanced.cookiePrefix` in `lib/auth.ts`. BA's
+// `getSessionCookie` defaults to "better-auth" if we don't tell it
+// otherwise — so without this, our `rmp.session_token` cookie would
+// never be recognized at the edge and every authed request would 307.
+const COOKIE_PREFIX = "rmp"
+
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl
 
@@ -33,7 +39,7 @@ export function proxy(request: NextRequest): NextResponse {
   }
 
   // Fast edge check — does the session cookie exist?
-  const sessionCookie = getSessionCookie(request)
+  const sessionCookie = getSessionCookie(request, { cookiePrefix: COOKIE_PREFIX })
   if (!sessionCookie) {
     const url = request.nextUrl.clone()
     url.pathname = SIGN_IN_PATH

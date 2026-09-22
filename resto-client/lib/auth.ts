@@ -65,7 +65,7 @@ export const auth = betterAuth({
           {
             invitationId: data.id,
             email: data.email,
-            organizationId: data.organizationId,
+            organizationId: data.organization.id,
             role: data.role,
             acceptUrl: `/invitations/accept?id=${data.id}`,
           },
