@@ -217,6 +217,9 @@ export const qkeys = {
     item: (id: string) => [...qkeys.all, "menu", "item", id] as const,
     categories: (menuId?: string) =>
       [...qkeys.all, "menu", "categories", menuId ?? "all"] as const,
+    modifierGroups: () =>
+      [...qkeys.all, "menu", "modifier-groups"] as const,
+    allergens: () => [...qkeys.all, "menu", "allergens"] as const,
   },
   customers: {
     list: (filter?: Record<string, unknown>) =>
@@ -227,19 +230,29 @@ export const qkeys = {
       [...qkeys.all, "customers", "loyalty", id] as const,
   },
   employees: {
-    list: () => [...qkeys.all, "employees", "list"] as const,
+    list: (filter?: Record<string, unknown>) =>
+      [...qkeys.all, "employees", "list", filter ?? {}] as const,
     detail: (id: string) =>
       [...qkeys.all, "employees", "detail", id] as const,
-    shifts: (id: string) =>
-      [...qkeys.all, "employees", "shifts", id] as const,
+    shifts: (id: string, filter?: Record<string, unknown>) =>
+      [...qkeys.all, "employees", "shifts", id, filter ?? {}] as const,
+    attendance: (id: string, filter?: Record<string, unknown>) =>
+      [...qkeys.all, "employees", "attendance", id, filter ?? {}] as const,
   },
   serviceRequests: {
     list: (branchId?: string, status?: string) =>
       [...qkeys.all, "service-requests", "list", branchId ?? "none", status ?? "all"] as const,
   },
   offers: {
-    list: () => [...qkeys.all, "offers", "list"] as const,
+    list: (filter?: Record<string, unknown>) =>
+      [...qkeys.all, "offers", "list", filter ?? {}] as const,
+    detail: (id: string) =>
+      [...qkeys.all, "offers", "detail", id] as const,
     redemptions: (id: string) =>
       [...qkeys.all, "offers", "redemptions", id] as const,
+  },
+  organizations: {
+    detail: (id: string) =>
+      [...qkeys.all, "organizations", "detail", id] as const,
   },
 }
