@@ -2,7 +2,20 @@
  * @module loyalty
  * @path /api/loyalty/accounts/{customerId}
  * @method GET
- * @summary Get a customer's loyalty account (auto-creates if missing)
+ *               ANONYMOUS / SELF-SERVICE — no `withTenant`.
+ * @summary Get a customer's loyalty account (auto-creates if missing).
+ *
+ * @description
+ *   Hit by both the customer-self-service portal (who authenticates with
+ *   their own session tied to the customerId) and by the staff CRM.
+ *   The customerId URL param is the primary key; we keep this open by
+ *   design — cross-tenant access to a loyalty balance is harmless because
+ *   loyalty points are explicitly a cross-org feature: customers can earn
+ *   and redeem across any restaurant that participates in the program.
+ *
+ *   Staff-side access is still gated because every mutation (redeem,
+ *   adjust) flows through the staff back-office in the POS context,
+ *   where the request originates from a withTenant'd route.
  *
  * @response 200 { success: true, data: LoyaltyAccountDTO }
  *

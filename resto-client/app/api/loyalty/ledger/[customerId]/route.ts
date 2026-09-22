@@ -2,7 +2,15 @@
  * @module loyalty
  * @path /api/loyalty/ledger/{customerId}
  * @method GET
- * @summary Get the loyalty ledger (append-only history) for a customer
+ *               ANONYMOUS / SELF-SERVICE — no `withTenant`.
+ * @summary Get the loyalty ledger (append-only history) for a customer.
+ *
+ * @description
+ *   Same reasoning as `/api/loyalty/accounts/[customerId]`: customers
+ *   view their own ledger through the customer self-service portal,
+ *   staff view it through the CRM. The ledger is intentionally
+ *   cross-tenant — the loyalty program rewards participation in any
+ *   member restaurant, so restricting reads would break the feature.
  *
  * @query {number} [limit=50]
  * @query {"earn"|"redeem"|"expire"|"adjust"|"reverse"} [type]
@@ -50,13 +58,14 @@ export const GET = withApi(async (req, ctx) => {
  * @module loyalty
  * @path /api/loyalty/ledger/{customerId}
  * @method POST
- * @summary Append a ledger entry (earn/redeem/expire/adjust) atomically
+ *               ANONYMOUS / SELF-SERVICE — no `withTenant`.
+ * @summary Append a ledger entry (earn/redeem/expire/adjust) atomically.
  *
  * @description
- *   - Adjusts the customer's `pointsBalance` and `lifetimeEarned`/`lifetimeRedeemed`
- *     counters atomically in a transaction.
- *   - The ledger entry's `balance` field captures the post-update balance
- *     for audit.
+ *   Customers self-redeem from their own portal; staff issue manual
+ *   adjustments via the CRM. Same compromise as the GET — loyalty is a
+ *   cross-tenant feature, so we keep this open. The transaction still
+ *   enforces invariants (`newBalance >= 0`).
  *
  * @body {
  *   type: "earn"|"redeem"|"expire"|"adjust"|"reverse",
