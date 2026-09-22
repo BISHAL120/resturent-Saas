@@ -2,18 +2,32 @@
  * @module branches
  * @path /api/organizations/{organizationId}/branches
  * @method GET
- * @summary List branches for an organization
+ * @summary List branches for an organization — tenant-scoped
+ *
+ * The `organizationId` URL parameter must match `ctx.tenant.organizationId`,
+ * otherwise 403. Better Auth's `activeOrganizationId` is the only source of
+ * truth — direct URL tampering cannot leak data across tenants.
+ *
+ * @auth Better Auth session required; caller must be a member of the
+ *       organization in the URL.
  *
  * @response 200 { success: true, data: { items: BranchDTO[], nextCursor: string|null } }
- * @response 404 { success: false, error: { code: "NOT_FOUND" } }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
  *
- * @since 2026-09-21
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
 import { z } from "zod"
 
 import { prisma } from "@/lib/prisma"
 
-import { ok, withApi, NotFoundError } from "../../../_shared"
+import {
+  ok,
+  withApi,
+  withTenant,
+  assertOrgScope,
+  requireRole,
+} from "../../../_shared"
 import { parseParams, parseQuery } from "../../../_shared/validate"
 import { paginationSchema, buildNextCursor } from "../../../_shared/pagination"
 
@@ -22,30 +36,37 @@ const querySchema = paginationSchema.extend({
   status: z.enum(["active", "suspended"]).optional(),
 })
 
-export const GET = withApi(async (req, ctx) => {
-  const { organizationId } = await parseParams(ctx, paramsSchema)
-  const q = parseQuery(req, querySchema)
-  const org = await prisma.organization.findUnique({ where: { id: organizationId } })
-  if (!org) throw new NotFoundError("Organization", organizationId)
-
-  const where = { organizationId, ...(q.status ? { status: q.status } : {}) }
-  const rows = await prisma.branch.findMany({
-    where,
-    take: q.limit + 1,
-    ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
-    orderBy: { createdAt: "desc" },
-  })
-  return ok({
-    items: rows.slice(0, q.limit).map(serializeBranch),
-    nextCursor: buildNextCursor(rows, q.limit),
-  })
-})
+export const GET = withApi(
+  withTenant(async (req, ctx) => {
+    const { organizationId } = await parseParams(ctx, paramsSchema)
+    assertOrgScope(ctx.tenant, organizationId, "Organization")
+    const q = parseQuery(req, querySchema)
+    const where = {
+      organizationId,
+      ...(q.status ? { status: q.status } : {}),
+    }
+    const rows = await prisma.branch.findMany({
+      where,
+      take: q.limit + 1,
+      ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+      orderBy: { createdAt: "desc" },
+    })
+    return ok({
+      items: rows.slice(0, q.limit).map(serializeBranch),
+      nextCursor: buildNextCursor(rows, q.limit),
+    })
+  }),
+)
 
 /**
  * @module branches
  * @path /api/organizations/{organizationId}/branches
  * @method POST
- * @summary Create a branch under an organization
+ * @summary Create a branch under an organization — tenant-scoped
+ *
+ * Caller must be `owner` or `admin` of the active organization.
+ *
+ * @auth Better Auth session required; caller must have role owner|admin.
  *
  * @body { name: string, slug: string, address?, city?, region?, country?, postalCode?,
  *         latitude?, longitude?, phone?, email?, timezone?, currency?,
@@ -53,8 +74,10 @@ export const GET = withApi(async (req, ctx) => {
  *
  * @response 201 { success: true, data: BranchDTO }
  * @response 400 { success: false, error: { code: "VALIDATION_ERROR" } }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
  *
- * @since 2026-09-21
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
 const bodySchema = z.object({
   name: z.string().min(1).max(200),
@@ -74,15 +97,19 @@ const bodySchema = z.object({
   serviceChargeBps: z.number().int().min(0).max(10_000).default(0),
 })
 
-export const POST = withApi(async (req, ctx) => {
-  const { organizationId } = await parseParams(ctx, paramsSchema)
-  const body = await req.json().catch(() => ({}))
-  const data = bodySchema.parse(body)
-  const row = await prisma.branch.create({
-    data: { ...data, organizationId },
-  })
-  return Response.json({ success: true, data: serializeBranch(row) }, { status: 201 })
-})
+export const POST = withApi(
+  withTenant(async (req, ctx) => {
+    const { organizationId } = await parseParams(ctx, paramsSchema)
+    assertOrgScope(ctx.tenant, organizationId, "Organization")
+    requireRole(ctx.tenant, "owner", "admin")
+    const body = await req.json().catch(() => ({}))
+    const data = bodySchema.parse(body)
+    const row = await prisma.branch.create({
+      data: { ...data, organizationId },
+    })
+    return Response.json({ success: true, data: serializeBranch(row) }, { status: 201 })
+  }),
+)
 
 function serializeBranch(r: {
   id: string

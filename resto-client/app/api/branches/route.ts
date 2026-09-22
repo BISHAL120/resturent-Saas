@@ -2,39 +2,51 @@
  * @module branches
  * @path /api/branches
  * @method GET
- * @summary List branches (optionally filtered by organization)
+ * @summary List branches in the active organization
  *
- * @query {string} [organizationId]
+ * The `organizationId` query param is IGNORED — branches are always
+ * scoped to the caller's active organization via `withTenant`.
+ *
  * @query {"open"|"closed"|"renovating"} [openStatus]
  *
- * @response 200 { success: true, data: BranchDTO[] }
+ * @auth Better Auth session required.
  *
- * @since 2026-09-21
+ * @response 200 { success: true, data: BranchDTO[] }
+ * @response 401 { success: false, error: { code: "UNAUTHORIZED" } }
+ * @response 403 { success: false, error: { code: "FORBIDDEN" } }
+ *
+ * @since 2026-09-21 (migrated to withTenant 2026-09-22)
  */
 import { z } from "zod"
 
 import { prisma } from "@/lib/prisma"
 
-import { ok, withApi } from "../_shared"
+import { ok, withApi, withTenant } from "../_shared"
 import { parseQuery } from "../_shared/validate"
 
 const querySchema = z.object({
+  // Kept for backwards-compat but the value is ignored. The active org
+  // from `ctx.tenant.organizationId` is the only source of truth.
   organizationId: z.string().optional(),
   openStatus: z.string().optional(),
 })
 
-export const GET = withApi(async (req) => {
-  const q = parseQuery(req, querySchema)
-  const where: Record<string, unknown> = { deletedAt: null }
-  if (q.organizationId) where.organizationId = q.organizationId
-  if (q.openStatus) where.openStatus = q.openStatus
-  const rows = await prisma.branch.findMany({
-    where,
-    include: { organization: { select: { id: true, name: true, slug: true } } },
-    orderBy: { name: "asc" },
-  })
-  return ok(rows.map(serialize))
-})
+export const GET = withApi(
+  withTenant(async (req, ctx) => {
+    const q = parseQuery(req, querySchema)
+    const where: Record<string, unknown> = {
+      deletedAt: null,
+      organizationId: ctx.tenant.organizationId,
+    }
+    if (q.openStatus) where.openStatus = q.openStatus
+    const rows = await prisma.branch.findMany({
+      where,
+      include: { organization: { select: { id: true, name: true, slug: true } } },
+      orderBy: { name: "asc" },
+    })
+    return ok(rows.map(serialize))
+  }),
+)
 
 function serialize(r: Record<string, unknown>) {
   const copy = { ...r }
