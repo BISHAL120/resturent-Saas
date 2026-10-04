@@ -10,7 +10,7 @@
 import * as React from "react"
 
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -45,12 +45,15 @@ function SignInFallback() {
 }
 
 function SignInForm() {
-  const router = useRouter()
   const search = useSearchParams()
   const next = search.get("next") || "/dashboard"
 
-  const [email, setEmail] = React.useState("")
-  const [password, setPassword] = React.useState("")
+  // Deep-link prefill used by the one-click buttons on /docs, which pass the
+  // published demo account so testers don't have to copy/paste by hand.
+  const [email, setEmail] = React.useState(() => search.get("email") ?? "")
+  const [password, setPassword] = React.useState(
+    () => search.get("password") ?? "",
+  )
   const [pending, startTransition] = React.useTransition()
   const [error, setError] = React.useState<string | null>(null)
 
@@ -70,9 +73,28 @@ function SignInForm() {
           toast.error(msg)
           return
         }
+
+        // Better Auth does not automatically select an active organization upon email login.
+        // Auto-activate the user's first available organization so that /dashboard's
+        // requireOrg guard can proceed immediately.
+        try {
+          const orgsRes = await authClient.organization.list()
+          const raw = (orgsRes as { data?: unknown })?.data ?? orgsRes
+          const list = Array.isArray(raw)
+            ? raw
+            : ((raw as { items?: unknown[] })?.items ?? [])
+          if (list.length > 0 && (list[0] as { id?: string }).id) {
+            await authClient.organization.setActive({
+              organizationId: (list[0] as { id: string }).id,
+            })
+          }
+        } catch {
+          // If client-side activation fails, server-side requireOrg will auto-resolve
+        }
+
         toast.success("Welcome back")
-        router.replace(next)
-        router.refresh()
+        // Use full navigation so all newly set session and organization cookies are sent
+        window.location.href = next
       } catch (err) {
         const msg = extractErrorMessage(err)
         setError(msg)

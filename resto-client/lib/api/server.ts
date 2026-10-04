@@ -15,9 +15,13 @@
  */
 import "server-only"
 
-import type { NextRequest } from "next/server"
+import { headers as incomingHeaders } from "next/headers"
+import { NextRequest } from "next/server"
 
 import { ApiClientError } from "./client"
+
+/** Placeholder origin for in-process calls — this host is never dialed. */
+const INTERNAL_ORIGIN = "http://in-process.local"
 
 type Envelope<T> =
   | { success: true; data: T }
@@ -49,13 +53,23 @@ async function readEnvelope<T>(res: Response): Promise<T> {
 }
 
 /**
- * Adapter: turn an in-process handler call into a typed fetch. We pretend
- * the call is a NextRequest so route handlers that read cookies / headers
- * work as designed.
+ * Adapter: turn an in-process handler call into a NextRequest. Two things
+ * have to be right or every prefetch fails:
+ *   • the URL must be absolute — Node's `Request` rejects relative paths
+ *     with "Failed to parse URL from /api/…"
+ *   • the caller's cookies have to come along, because `withTenant` resolves
+ *     the session from the request headers
  */
-function asRequest(url: string): NextRequest {
-  // Use absolute URL so URL parsing inside handlers works.
-  return new Request(url, { headers: {} }) as unknown as NextRequest
+async function asRequest(
+  path: string,
+  init?: Omit<RequestInit, "signal">,
+): Promise<NextRequest> {
+  const incoming = await incomingHeaders()
+  const headers = new Headers(init?.headers)
+  const cookie = incoming.get("cookie")
+  if (cookie) headers.set("cookie", cookie)
+
+  return new NextRequest(new URL(path, INTERNAL_ORIGIN), { ...init, headers })
 }
 
 /**
@@ -82,7 +96,8 @@ export async function serverGet<T>(
         .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
         .join("&")
     : ""
-  const res = await handler(asRequest(path + qs), { params: Promise.resolve({}) })
+  const req = await asRequest(path + qs)
+  const res = await handler(req, { params: Promise.resolve({}) })
   return readEnvelope<T>(res)
 }
 
@@ -94,11 +109,11 @@ export async function serverPost<T>(
   path: string,
   body?: unknown,
 ): Promise<T> {
-  const req = new Request(path, {
+  const req = await asRequest(path, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: body !== undefined ? JSON.stringify(body) : undefined,
-  }) as unknown as NextRequest
+  })
   const res = await handler(req, { params: Promise.resolve({}) })
   return readEnvelope<T>(res)
 }

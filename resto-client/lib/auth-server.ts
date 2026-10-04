@@ -54,7 +54,31 @@ export async function requireOrg(opts?: { next?: string }): Promise<{
   organizationId: AuthedActiveOrgId
 }> {
   const session = await requireSession(opts)
-  const organizationId = session.session.activeOrganizationId
+  let organizationId = session.session.activeOrganizationId
+
+  if (!organizationId) {
+    // If Better Auth has no active organization set on the session yet,
+    // auto-resolve to the user's primary/first organization
+    const { prisma } = await import("@/lib/prisma")
+    const member = await prisma.member.findFirst({
+      where: { userId: session.user.id },
+      include: { organization: true },
+      orderBy: { createdAt: "asc" },
+    })
+
+    if (member && member.organization?.status === "active") {
+      organizationId = member.organizationId
+      try {
+        await auth.api.setActiveOrganization({
+          body: { organizationId },
+          headers: await nextHeaders(),
+        })
+      } catch {
+        // Non-blocking fallback: continue with resolved organizationId
+      }
+    }
+  }
+
   if (!organizationId) {
     redirect(`/sign-in?next=${encodeURIComponent(opts?.next ?? "/dashboard")}`)
   }

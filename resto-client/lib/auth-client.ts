@@ -11,7 +11,11 @@ import { createAuthClient } from "better-auth/react"
 import { organizationClient } from "better-auth/client/plugins"
 
 export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_BETTER_AUTH_URL ?? "",
+  // The app serves its own `/api/auth/*` routes, so the browser should always
+  // call the origin it was loaded from. A base URL pinned at build time (the
+  // NEXT_PUBLIC_BETTER_AUTH_URL env) silently breaks sign-in whenever the dev
+  // server runs on a different port — it sends auth calls to the stale origin.
+  baseURL: typeof window !== "undefined" ? window.location.origin : undefined,
   plugins: [organizationClient()],
 })
 

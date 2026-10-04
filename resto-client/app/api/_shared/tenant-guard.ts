@@ -47,7 +47,19 @@ export function withTenant<P = unknown>(
     }
 
     // 2. Resolve the active organization.
-    const organizationId = session.session.activeOrganizationId
+    let organizationId = session.session.activeOrganizationId
+    if (!organizationId) {
+      const { prisma } = await import("@/lib/prisma")
+      const firstMember = await prisma.member.findFirst({
+        where: { userId: session.user.id },
+        include: { organization: true },
+        orderBy: { createdAt: "asc" },
+      })
+      if (firstMember && firstMember.organization?.status === "active") {
+        organizationId = firstMember.organizationId
+      }
+    }
+
     if (!organizationId) {
       throw new ForbiddenError(
         "No active organization. Set one via /api/sessions/switch-organization.",
@@ -55,7 +67,6 @@ export function withTenant<P = unknown>(
     }
 
     // 3. Resolve the member role for this user in this org.
-    //    Done via Better Auth's organization API.
     const member = await auth.api.listOrganizations({
       headers: req.headers,
     })
@@ -63,7 +74,18 @@ export function withTenant<P = unknown>(
       (o) => o.id === organizationId,
     )
     if (!inOrg) {
-      throw new ForbiddenError("Not a member of the active organization")
+      const { prisma } = await import("@/lib/prisma")
+      const dbMember = await prisma.member.findUnique({
+        where: {
+          organizationId_userId: {
+            organizationId,
+            userId: session.user.id,
+          },
+        },
+      })
+      if (!dbMember) {
+        throw new ForbiddenError("Not a member of the active organization")
+      }
     }
 
     // Pull the role out of the matching org entry. Better Auth's

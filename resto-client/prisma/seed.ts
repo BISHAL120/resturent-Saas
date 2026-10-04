@@ -14,6 +14,8 @@
  *  - 2 active offers
  *  - 10 ingredients, 4 suppliers, 2 POs (1 partially received), sample recipes
  *  - 5 employees, 4 roles, 6 shifts for today
+ *  - 5 demo sign-ins (owner / manager / chef / server / cashier) as real
+ *    Better Auth users, so the credentials published on /docs work
  *  - 1 open cash drawer
  *  - sample audit log entries
  *  - 1 visitor + visit (for guest-flow testing)
@@ -22,9 +24,15 @@
  *  it will accumulate additional rows each time. Run pnpm db:reset first if
  *  you want a clean state.
  */
+import { randomUUID } from "node:crypto"
+
 import { PrismaClient } from "@prisma/client"
+import { hashPassword } from "better-auth/crypto"
 
 const prisma = new PrismaClient()
+
+/** Password shared by every demo account published on /docs. */
+const DEMO_PASSWORD = "demo-password-123"
 
 const ALLERGEN_CODES = ["gluten", "dairy", "nuts", "shellfish"]
 const ROLES = [
@@ -483,6 +491,68 @@ async function seed() {
       })
     }
   }
+
+  // ─── DEMO SIGN-INS ───
+  // /docs publishes these five accounts, so they have to be real Better Auth
+  // identities — a User row, a credential Account row holding the scrypt hash,
+  // and a Member row in the org. The Employee records above are business data
+  // and carry no login of their own.
+  const demoUsers = [
+    { email: "owner@saffronandsalt.test", name: "Aarav Khan", memberRole: "owner" },
+    { email: "riley@saffronandsalt.test", name: "Riley Patel", memberRole: "admin" },
+    { email: "marco@saffronandsalt.test", name: "Marco Rossi", memberRole: "member" },
+    { email: "sara@saffronandsalt.test", name: "Sara Lin", memberRole: "member" },
+    { email: "jaden@saffronandsalt.test", name: "Jaden Cole", memberRole: "member" },
+  ]
+  for (const def of demoUsers) {
+    const user = await prisma.user.upsert({
+      where: { email: def.email },
+      update: { name: def.name, emailVerified: true },
+      create: {
+        id: randomUUID(),
+        email: def.email,
+        name: def.name,
+        emailVerified: true,
+      },
+    })
+
+    const password = await hashPassword(DEMO_PASSWORD)
+    const account = await prisma.account.findFirst({
+      where: { userId: user.id, providerId: "credential" },
+    })
+    if (account) {
+      await prisma.account.update({
+        where: { id: account.id },
+        data: { accountId: user.id, password },
+      })
+    } else {
+      await prisma.account.create({
+        data: {
+          id: randomUUID(),
+          accountId: user.id,
+          providerId: "credential",
+          userId: user.id,
+          password,
+        },
+      })
+    }
+
+    await prisma.member.upsert({
+      where: {
+        organizationId_userId: { organizationId: org.id, userId: user.id },
+      },
+      update: { role: def.memberRole },
+      create: {
+        id: randomUUID(),
+        organizationId: org.id,
+        userId: user.id,
+        role: def.memberRole,
+      },
+    })
+  }
+  console.log(
+    `   ✓ ${demoUsers.length} demo sign-ins — password: "${DEMO_PASSWORD}"`,
+  )
 
   // ─── CASH DRAWER ───
   const drawerExists = await prisma.cashDrawer.findFirst({ where: { branchId: branch.id, status: "open" } })

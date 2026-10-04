@@ -95,6 +95,11 @@ export const auth = betterAuth({
   // Trusted origins for CSRF + same-site cookie scoping.
   trustedOrigins: [
     process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+    // Dev servers change ports easily (3000 busy, 3001, a preview build…).
+    // Widen only local loopback, and only outside production.
+    ...(process.env.NODE_ENV === "production"
+      ? []
+      : ["http://localhost:*", "http://127.0.0.1:*"]),
   ],
 })
 
