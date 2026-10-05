@@ -37,3 +37,6 @@ pnpm-debug.log*
 next-env.d.ts
 
 /lib/generated/prisma
+
+
+.playwright-mcp
