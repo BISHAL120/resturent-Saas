@@ -6,6 +6,7 @@ import { isSubscriptionActive } from "@/lib/plans"
 import { hasRole, Role } from "@/lib/rbac"
 import { getTenantBySlug } from "@/lib/tenant/server"
 import { RoleDashboardShell } from "@/components/dashboard/role-dashboard-shell"
+import { WaiterShell } from "@/components/waiter/waiter-shell"
 
 export default async function WaiterLayout({
   children,
@@ -53,7 +54,7 @@ export default async function WaiterLayout({
       }}
       userRoles={member.roles}
     >
-      {children}
+      <WaiterShell>{children}</WaiterShell>
     </RoleDashboardShell>
   )
 }

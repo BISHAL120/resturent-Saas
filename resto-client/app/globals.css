@@ -131,6 +131,38 @@
   --sidebar-ring: oklch(0.78 0.12 158);
 }
 
+/* ────────────────────────────────────────────────────────────────────────
+   Waiter scope — Swiggy-inspired orange theme.
+   Applied only inside the waiter area (components/waiter/waiter-shell.tsx)
+   so admin / manager / kitchen keep the mint Elera palette.
+   ──────────────────────────────────────────────────────────────────────── */
+.waiter-scope {
+  --primary: #fc8019; /* Swiggy Orange */
+  --primary-foreground: #ffffff;
+  --ring: #fc8019;
+  --success: #48c479;
+  --warning: #db7c38;
+  --destructive: #e84a4a;
+  --accent: #fff1e6; /* orange wash for selected chips */
+  --accent-foreground: #7a3a0e;
+  --waiter-ink: #02060c;
+  --waiter-muted: #686b78;
+  --waiter-surface: #f4f4f6;
+  --waiter-divider: #e2e2e7;
+}
+
+.dark .waiter-scope {
+  --primary: #fc8019;
+  --primary-foreground: #ffffff;
+  --ring: #fc8019;
+  --accent: #3a2a1c;
+  --accent-foreground: #fc8019;
+  --waiter-ink: #f2f2f2;
+  --waiter-muted: #a0a0a0;
+  --waiter-surface: #2a2a2a;
+  --waiter-divider: #2c2c2e;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
