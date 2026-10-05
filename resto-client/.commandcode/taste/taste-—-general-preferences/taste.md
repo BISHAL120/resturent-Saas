@@ -1,0 +1,12 @@
+# Taste — general preferences
+- When reporting a UI/runtime error, wants the agent to actually open the app in a real browser (Playwright / browser automation) to reproduce it and confirm the fix there, not just reason from the code. Confidence: 0.7
+- Expects exhaustive verification over the full set under test — e.g. signing in with *every* published demo credential, not just one — rather than spot-checking a representative sample. Confidence: 0.6
+- Wants thorough, multi-dimensional code review delivered as a written report — explicitly covering bugs, security issues, and code quality (not just correctness), severity-prioritized, and willing to use a dedicated "senior code review" agent for it. Confidence: 0.65
+- Treats code review as a means to an end: expects the agent to actually fix the bugs the review surfaces (and read the whole codebase first), not stop at a findings list. Confidence: 0.5
+- Wants work committed as multiple small, logical commits grouped by feature/functionality (not one big catch-all commit). Confidence: 0.8
+- Prefers automating repetitive manual steps into one-click conveniences (e.g. adding prefilled sign-in buttons for the demo credentials instead of copy-pasting them by hand), especially for demo/testing ergonomics. Confidence: 0.45
+- Wants the agent to produce a written plan first and then execute against it ("first create a plan and then start the execution"), rather than diving straight into code. Confidence: 0.8
+- For UI/front-end work, prefers building against mock/fake data with no backend ("no need to build any backend") — front-end-first, phased development. Confidence: 0.7
+- Prefers a component-based architecture (small composable components) over large monolithic files. Confidence: 0.55
+- Wants the project's existing shared UI primitives reused consistently (e.g. using the shadcn `@/components/ui/dialog.tsx` for *all* dialogs/popups) instead of hand-rolled one-off implementations. Confidence: 0.7
+- Cares about following a proper, conventional folder/file structure and organization. Confidence: 0.5
