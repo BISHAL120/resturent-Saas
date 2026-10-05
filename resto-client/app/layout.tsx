@@ -5,8 +5,11 @@ import { Providers } from "@/app/providers"
 import type { Viewport } from "next"
 
 export const metadata = {
-  title: "Saffron & Salt — Operations",
-  description: "Restaurant operations dashboard.",
+  // Tenant pages override this with the workspace name (see
+  // app/tenant/[slug]/layout.tsx `generateMetadata`).
+  title: "RestoPlatform — Restaurant Operations Platform",
+  description:
+    "Multi-tenant restaurant platform with dedicated admin, manager, waiter and kitchen workspaces.",
 }
 
 export const viewport: Viewport = {
