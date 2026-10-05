@@ -65,6 +65,10 @@ export type MenuItem = {
   scheduleStart: string | null
   scheduleEnd: string | null
   deletedAt: string | null
+  /** FSSAI-style diet mark used by the waiter menu (Swiggy pattern). */
+  diet: "veg" | "nonveg"
+  /** Guest rating shown as a green chip on dish rows. */
+  rating?: number
   prices: MenuPrice[]
   allergens: { allergen: MenuAllergen }[]
   modifierGroups: { modifierGroup: MenuModifierGroup }[]
@@ -80,7 +84,7 @@ const MOCK_ITEMS: MenuItem[] = mockMenuItems.map((m, idx) => ({
   sku: `SKU-${idx + 100}`,
   name: m.name,
   description: m.description,
-  imageUrl: null,
+  imageUrl: m.imageUrl,
   basePrice: m.price,
   taxCategory: "standard",
   prepMinutes: 15,
@@ -95,6 +99,8 @@ const MOCK_ITEMS: MenuItem[] = mockMenuItems.map((m, idx) => ({
   scheduleStart: null,
   scheduleEnd: null,
   deletedAt: null,
+  diet: m.diet ?? "veg",
+  rating: m.rating,
   prices: [{ id: `pr_${idx}`, channel: "dine_in", amount: m.price, currency: "USD", effectiveFrom: null, effectiveTo: null }],
   allergens: m.allergens.map((code) => ({
     allergen: { id: `all_${code}`, code, name: code.toUpperCase(), iconUrl: null, severity: "medium" },

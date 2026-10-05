@@ -40,7 +40,11 @@ export function useKdsQueue(filter: {
           o.items.some((i) => i.station.toLowerCase() === filter.station?.toLowerCase()),
         )
       }
-      return { orders, fetchedAt: new Date().toISOString() }
+      // Copies, not the mutable mock refs — see service-requests.ts for why.
+      return {
+        orders: orders.map((o) => ({ ...o, items: o.items.map((i) => ({ ...i })) })),
+        fetchedAt: new Date().toISOString(),
+      }
     },
     enabled: true,
     refetchInterval: 5_000,

@@ -10,10 +10,7 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-const ORDER_TONES: Record<
-  string,
-  { label: string; cls: string }
-> = {
+const ORDER_TONES: Record<string, { label: string; cls: string }> = {
   draft: { label: "Draft", cls: "bg-muted text-muted-foreground" },
   submitted: {
     label: "New",
@@ -49,10 +46,7 @@ const ORDER_TONES: Record<
   },
 }
 
-const PAYMENT_TONES: Record<
-  string,
-  { label: string; cls: string }
-> = {
+const PAYMENT_TONES: Record<string, { label: string; cls: string }> = {
   paid: {
     label: "Paid",
     cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200",
@@ -60,6 +54,10 @@ const PAYMENT_TONES: Record<
   unpaid: {
     label: "Unpaid",
     cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200",
+  },
+  partially_paid: {
+    label: "Part paid",
+    cls: "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-200",
   },
   pending: {
     label: "Pending",
@@ -99,7 +97,7 @@ export function OrderStatusPill({
       className={cn(
         "inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium",
         tone.cls,
-        className,
+        className
       )}
     >
       {tone.label}
@@ -123,7 +121,7 @@ export function PaymentStatusPill({
       className={cn(
         "inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium",
         tone.cls,
-        className,
+        className
       )}
     >
       {tone.label}

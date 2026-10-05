@@ -191,6 +191,10 @@ export const qkeys = {
     session: (id: string) =>
       [...qkeys.all, "tables", "session", id] as const,
   },
+  waiter: {
+    sessions: () => [...qkeys.all, "waiter", "sessions"] as const,
+    customers: () => [...qkeys.all, "waiter", "customers"] as const,
+  },
   inventory: {
     ingredients: (filter?: Record<string, unknown>) =>
       [...qkeys.all, "inventory", "ingredients", filter ?? {}] as const,
