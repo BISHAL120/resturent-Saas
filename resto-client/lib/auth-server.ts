@@ -37,7 +37,7 @@ export async function getSession() {
 export async function requireSession(opts?: { next?: string }): Promise<AuthedSession> {
   const session = await getSession()
   if (!session) {
-    const next = opts?.next ?? "/dashboard"
+    const next = opts?.next ?? "/admin"
     redirect(`/sign-in?next=${encodeURIComponent(next)}`)
   }
   return session
@@ -80,28 +80,8 @@ export async function requireOrg(opts?: { next?: string }): Promise<{
   }
 
   if (!organizationId) {
-    redirect(`/sign-in?next=${encodeURIComponent(opts?.next ?? "/dashboard")}`)
+    redirect(`/sign-in?next=${encodeURIComponent(opts?.next ?? "/admin")}`)
   }
   return { session, organizationId }
 }
 
-/**
- * Resolve the first (default) branch for the active org. Most read-only
- * endpoints accept a `branchId` query param; we default to the first
- * branch sorted by creation time so the dashboard renders immediately
- * even when the user hasn't picked one.
- *
- * Returns `null` if no branches exist yet (rare, but possible right
- * after sign-up if seed data isn't there).
- */
-export async function getDefaultBranchId(
-  organizationId: string,
-): Promise<string | null> {
-  const { prisma } = await import("@/lib/prisma")
-  const branch = await prisma.branch.findFirst({
-    where: { organizationId, deletedAt: null },
-    orderBy: { createdAt: "asc" },
-    select: { id: true },
-  })
-  return branch?.id ?? null
-}

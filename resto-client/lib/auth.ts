@@ -16,16 +16,29 @@
 import { betterAuth } from "better-auth"
 import { prismaAdapter } from "better-auth/adapters/prisma"
 import { nextCookies } from "better-auth/next-js"
-import { organization } from "better-auth/plugins"
+import { oneTimeToken, organization } from "better-auth/plugins"
 
 import { prisma } from "@/lib/prisma"
+import { ROOT_DOMAIN } from "@/lib/tenant/domain"
 
 const secret = process.env.BETTER_AUTH_SECRET
-if (!secret && process.env.NODE_ENV === "production") {
-  throw new Error("BETTER_AUTH_SECRET is required in production")
+if (!secret || secret.length < 32) {
+  // Better Auth falls back to a publicly-known default secret when none is
+  // provided — that allows forged session cookies, so fail closed instead.
+  throw new Error(
+    "BETTER_AUTH_SECRET must be set to a random string of at least 32 characters",
+  )
+}
+
+if (process.env.NODE_ENV === "production" && !process.env.NEXT_PUBLIC_ROOT_DOMAIN) {
+  // Every tenant URL and trusted origin derives from this value; without it
+  // production would silently treat tenant hosts as the apex domain.
+  throw new Error("NEXT_PUBLIC_ROOT_DOMAIN is required in production")
 }
 
 export const auth = betterAuth({
+  secret,
+
   // Prisma adapter — uses our singleton `prisma` to share the connection pool.
   database: prismaAdapter(prisma, {
     provider: "postgresql",
@@ -37,15 +50,24 @@ export const auth = betterAuth({
     requireEmailVerification: false,
     minPasswordLength: 8,
     maxPasswordLength: 128,
+    // No email provider yet — swap in Resend/Postmark to deliver `url`.
+    // The reset URL embeds a one-time token, so it must never be logged.
+    sendResetPassword: async ({ user }) => {
+      // eslint-disable-next-line no-console
+      console.info("[auth] Password reset requested", { email: user.email })
+    },
+    revokeSessionsOnPasswordReset: true,
   },
 
   // Multi-tenant membership — the workhorse of the SaaS layer.
   // See https://better-auth.com/docs/plugins/organization
   plugins: [
     organization({
-      // Allow any signed-in user to create their first org (typical
-      // self-serve SaaS onboarding). Tighten per plan later.
-      allowUserToCreateOrganization: true,
+      // Orgs are created exclusively through `POST /api/workspaces`, which
+      // enforces slug rules, creates the trial subscription and assigns the
+      // Admin role. Enabling Better Auth's own create endpoint would let any
+      // signed-in user bypass all of that (reserved slugs, unbilled tenants).
+      allowUserToCreateOrganization: false,
 
       // Membership defaults.
       organizationLimit: 50,
@@ -71,7 +93,63 @@ export const auth = betterAuth({
           },
         )
       },
+      schema: {
+        organization: {
+          additionalFields: {
+            ownerId: {
+              type: "string",
+              required: true,
+              input: false, // clients can't set it
+            },
+          },
+        },
+        member: {
+          additionalFields: {
+            // App roles live on `Member.roles` (see lib/rbac.ts). Declaring the
+            // field keeps Better Auth from stripping it, while `input: false`
+            // stops clients from setting roles through auth endpoints.
+            roles: {
+              type: "string[]",
+              required: false,
+              input: false,
+            },
+          },
+        },
+      },
+      organizationHooks: {
+        beforeCreateOrganization: async ({ organization, user }) => {
+          return {
+            data: {
+              ...organization,
+              ownerId: user.id,
+            },
+          }
+        },
+
+        // Members created through Better Auth (invite acceptance, direct
+        // add) must be active, or the role layouts lock them out even after
+        // an Admin assigns app roles. App roles themselves are assigned in
+        // the roles admin (see app/tenant/[slug]/admin/roles/actions.ts).
+        afterAddMember: async ({ member }) => {
+          await prisma.member.update({
+            where: { id: member.id },
+            data: { isActive: true },
+          })
+        },
+        afterAcceptInvitation: async ({ member }) => {
+          await prisma.member.update({
+            where: { id: member.id },
+            data: { isActive: true },
+          })
+        },
+      }
     }),
+
+    // Session cookies are host-only (one per tenant subdomain). After
+    // sign-in on the apex domain we mint a short-lived, single-use token
+    // and verify it on the tenant host, which sets the session cookie
+    // there. Tokens are stored hashed and expire after 3 minutes.
+    oneTimeToken({ expiresIn: 3, storeToken: "hashed" }),
 
     // MUST be last per Better Auth docs — handles cookie writes for RSCs
     // and server actions so `getSession()` reflects fresh state.
@@ -92,14 +170,19 @@ export const auth = betterAuth({
     cookiePrefix: "rmp",              // Restaurant Management Platform
   },
 
-  // Trusted origins for CSRF + same-site cookie scoping.
+  // Trusted origins for CSRF + same-site cookie scoping. Tenant apps live
+  // on `{slug}.ROOT_DOMAIN`, so every subdomain of the apex is trusted.
   trustedOrigins: [
     process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+    `http://${ROOT_DOMAIN}`,
+    `https://${ROOT_DOMAIN}`,
+    `http://*.${ROOT_DOMAIN}`,
+    `https://*.${ROOT_DOMAIN}`,
     // Dev servers change ports easily (3000 busy, 3001, a preview build…).
     // Widen only local loopback, and only outside production.
     ...(process.env.NODE_ENV === "production"
       ? []
-      : ["http://localhost:*", "http://127.0.0.1:*"]),
+      : ["http://localhost:*", "http://127.0.0.1:*", "http://*.localhost:*"]),
   ],
 })
 

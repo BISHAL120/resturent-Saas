@@ -8,7 +8,7 @@
 "use client"
 
 import { createAuthClient } from "better-auth/react"
-import { organizationClient } from "better-auth/client/plugins"
+import { organizationClient, oneTimeTokenClient } from "better-auth/client/plugins"
 
 export const authClient = createAuthClient({
   // The app serves its own `/api/auth/*` routes, so the browser should always
@@ -16,7 +16,7 @@ export const authClient = createAuthClient({
   // NEXT_PUBLIC_BETTER_AUTH_URL env) silently breaks sign-in whenever the dev
   // server runs on a different port — it sends auth calls to the stale origin.
   baseURL: typeof window !== "undefined" ? window.location.origin : undefined,
-  plugins: [organizationClient()],
+  plugins: [organizationClient(), oneTimeTokenClient()],
 })
 
 export const {

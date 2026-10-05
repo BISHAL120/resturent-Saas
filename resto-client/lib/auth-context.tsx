@@ -7,15 +7,15 @@
  *   - `useActiveOrg()`    → `{ id, name, slug, logo } | null`
  *   - `useSwitchOrg()`    → `(orgId) => Promise<void>`
  *
- * `useSwitchOrg()` calls our own `POST /api/sessions/switch-organization`
- * endpoint, which calls BA's `setActive` under the hood, then refetches
- * the session.
+ * `useSwitchOrg()` calls Better Auth's org plugin `setActive` directly and
+ * refreshes the server tree so the new active org is reflected.
  */
 "use client"
 
 import * as React from "react"
 
 import { useRouter } from "next/navigation"
+import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import {
@@ -23,9 +23,7 @@ import {
   useActiveOrganization,
   useSession,
 } from "@/lib/auth-client"
-import { api } from "@/lib/api/client"
-
-import { extractErrorMessage } from "./api/client"
+import { apexUrl } from "@/lib/tenant/domain"
 
 export type AuthedUser = {
   id: string
@@ -64,29 +62,32 @@ export function useActiveOrg(): ActiveOrg | null {
 }
 
 export function useSignOut() {
-  const router = useRouter()
   return React.useCallback(async () => {
     try {
       await authClient.signOut()
     } finally {
-      router.replace("/sign-in")
-      router.refresh()
+      // The dashboard runs on a tenant subdomain, where /sign-in does not
+      // exist — send the browser back to the apex sign-in page.
+      window.location.href = apexUrl("/sign-in")
     }
-  }, [router])
+  }, [])
 }
 
 export function useSwitchOrg() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   return React.useCallback(
     async (organizationId: string) => {
-      try {
-        await api.post("/api/sessions/switch-organization", { organizationId })
-        router.refresh()
-      } catch (err) {
-        toast.error(extractErrorMessage(err))
-        throw err
+      const res = await authClient.organization.setActive({ organizationId })
+      if (res?.error) {
+        const message = res.error.message || "Failed to switch organization"
+        toast.error(message)
+        throw new Error(message)
       }
+      // Drop cached queries so no tenant-scoped data survives the switch.
+      queryClient.clear()
+      router.refresh()
     },
-    [router],
+    [queryClient, router],
   )
 }
