@@ -34,8 +34,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
             staleTime: 30 * 1000,
             // Don't refetch on every focus in dev; sensible default for prod.
             refetchOnWindowFocus: false,
-            // Keep prior data while revalidating so screens don't flash empty.
-            placeholderData: (prev: unknown) => prev as never,
           },
           mutations: {
             // Don't auto-retry mutations.

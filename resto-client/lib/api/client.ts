@@ -183,8 +183,8 @@ export const qkeys = {
       [...qkeys.all, "orders", "items", id] as const,
   },
   kds: {
-    list: (branchId?: string, station?: string) =>
-      [...qkeys.all, "kds", "list", branchId ?? "none", station ?? "all"] as const,
+    list: (filter?: Record<string, unknown>) =>
+      [...qkeys.all, "kds", "list", filter ?? {}] as const,
   },
   tables: {
     list: () => [...qkeys.all, "tables", "list"] as const,
@@ -240,8 +240,8 @@ export const qkeys = {
       [...qkeys.all, "employees", "attendance", id, filter ?? {}] as const,
   },
   serviceRequests: {
-    list: (branchId?: string, status?: string) =>
-      [...qkeys.all, "service-requests", "list", branchId ?? "none", status ?? "all"] as const,
+    list: (filter?: Record<string, unknown>) =>
+      [...qkeys.all, "service-requests", "list", filter ?? {}] as const,
   },
   offers: {
     list: (filter?: Record<string, unknown>) =>

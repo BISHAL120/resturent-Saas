@@ -1,14 +1,12 @@
 /**
- * Orders query hooks — list + detail + transitions.
- *
- * The list query keys off `branchId` so all order views in the dashboard
- * (Overview, Orders list, KDS) share the same cache.
+ * Orders query hooks — list + detail + transitions (Mocked for Phase 1 UI).
  */
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
-import { api, qkeys, type FetchInit } from "@/lib/api/client"
+import { qkeys, type FetchInit } from "@/lib/api/client"
+import { mockKdsOrders, mockOrders } from "@/lib/mock-data"
 
 export type OrderListItem = {
   id: string
@@ -39,12 +37,20 @@ export function useOrdersList(filter: {
 } = {}) {
   return useQuery({
     queryKey: qkeys.orders.list(filter),
-    queryFn: () =>
-      api.get<OrderList>("/api/orders", {
-        query: { branchId: filter.branchId, status: filter.status, paymentStatus: filter.paymentStatus, limit: filter.limit ?? 50 },
-      }),
-    enabled: !!filter.branchId,
-    refetchInterval: 5_000,
+    queryFn: async (): Promise<OrderList> => {
+      let items = [...mockOrders]
+      if (filter.status && filter.status !== "all") {
+        if (filter.status === "active") {
+          items = items.filter((o) =>
+            ["draft", "submitted", "accepted", "preparing", "ready", "served"].includes(o.status),
+          )
+        } else {
+          items = items.filter((o) => o.status === filter.status)
+        }
+      }
+      return { items: items as OrderListItem[], nextCursor: null }
+    },
+    enabled: true,
   })
 }
 
@@ -82,9 +88,61 @@ export type OrderDetail = OrderListItem & {
 export function useOrderDetail(orderId: string | null) {
   return useQuery({
     queryKey: orderId ? qkeys.orders.detail(orderId) : qkeys.orders.detail("none"),
-    queryFn: () => api.get<OrderDetail>(`/api/orders/${orderId}`),
+    queryFn: async (): Promise<OrderDetail | null> => {
+      const found = mockOrders.find((o) => o.id === orderId)
+      if (!found) return null
+      return {
+        ...found,
+        items: found.items?.map((it) => ({
+          ...it,
+          station: it.station ?? "Grill",
+          modifiers: (it as { modifiers?: Array<{ name: string; priceDelta: number }> }).modifiers ?? [],
+        })) ?? [
+          {
+            id: "it_1",
+            name: "Pan-Seared Sea Bass",
+            quantity: 2,
+            unitPrice: 3400,
+            lineSubtotal: 6800,
+            lineTax: 561,
+            lineTotal: 7361,
+            notes: "Crispy skin, sauce on side",
+            station: "Grill",
+            modifiers: [],
+          },
+        ],
+        payments: [
+          {
+            id: "pay_1",
+            method: "card",
+            status: "captured",
+            amount: found.total,
+            currency: "USD",
+          },
+        ],
+        transitions: [
+          {
+            id: "tr_1",
+            fromStatus: null,
+            toStatus: "submitted",
+            actorType: "customer",
+            actorId: null,
+            reason: null,
+            createdAt: found.placedAt,
+          },
+          {
+            id: "tr_2",
+            fromStatus: "submitted",
+            toStatus: found.status,
+            actorType: "staff",
+            actorId: "emp_1",
+            reason: null,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      } as OrderDetail
+    },
     enabled: !!orderId,
-    refetchInterval: 5_000,
   })
 }
 
@@ -96,11 +154,16 @@ export function useTransitionOrder(opts: { onSuccess?: () => void } = {}) {
       toStatus: string
       reason?: string
     }) => {
-      return api.post<OrderDetail>(`/api/orders/${vars.orderId}/transitions`, {
-        toStatus: vars.toStatus,
-        reason: vars.reason,
-        actorType: "staff",
-      })
+      const idx = mockOrders.findIndex((o) => o.id === vars.orderId)
+      if (idx !== -1) {
+        mockOrders[idx].status = vars.toStatus
+      }
+      // KDS reads its own array — update it too, or the ticket never clears.
+      const kds = mockKdsOrders.find((o) => o.orderId === vars.orderId)
+      if (kds) {
+        kds.status = vars.toStatus
+      }
+      return {} as OrderDetail
     },
     onSuccess: (data, vars) => {
       qc.invalidateQueries({ queryKey: qkeys.orders.list() })
@@ -111,5 +174,4 @@ export function useTransitionOrder(opts: { onSuccess?: () => void } = {}) {
   })
 }
 
-// Re-export for callers that need the typed API surface directly.
 export type { FetchInit }

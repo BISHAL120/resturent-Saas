@@ -32,13 +32,17 @@ export function useActiveBranch() {
   const [hydrated, setHydrated] = React.useState(false)
 
   React.useEffect(() => {
-    // Read once on mount — running in an effect means it's client-only,
-    // so SSR can't disagree with the first client render.
-    if (typeof window !== "undefined") {
-      const stored = sessionStorage.getItem(KEY)
-      if (stored) setStoredOverride(stored)
-    }
-    setHydrated(true)
+    // Read once, in an async callback so this stays client-only (SSR can't
+    // disagree with the first client render) without synchronously setting
+    // state inside the effect body.
+    const t = setTimeout(() => {
+      if (typeof window !== "undefined") {
+        const stored = sessionStorage.getItem(KEY)
+        if (stored) setStoredOverride(stored)
+      }
+      setHydrated(true)
+    }, 0)
+    return () => clearTimeout(t)
   }, [])
 
   const branchId = React.useMemo(() => {
@@ -53,12 +57,14 @@ export function useActiveBranch() {
     return fallbackId
   }, [branches.data, hydrated, storedOverride, fallbackId])
 
-  // Persist the resolved choice for the next page.
+  // Persist the resolved choice for the next page — but only after the
+  // stored override has been read, otherwise the fallback branch would
+  // clobber the user's saved selection on every navigation.
   React.useEffect(() => {
-    if (branchId && typeof window !== "undefined") {
+    if (hydrated && branchId && typeof window !== "undefined") {
       sessionStorage.setItem(KEY, branchId)
     }
-  }, [branchId])
+  }, [hydrated, branchId])
 
   return {
     branchId,

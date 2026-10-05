@@ -38,7 +38,6 @@ import {
 import {
   useActiveOrg,
   useSignOut,
-  useSwitchOrg,
   useUser,
 } from "@/lib/auth-context"
 
@@ -50,14 +49,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const signOut = useSignOut()
   const user = useUser()
   const activeOrg = useActiveOrg()
-  const switchOrg = useSwitchOrg()
   const { resolvedTheme, setTheme } = useTheme()
 
   const navItems: DashboardNavItem[] = React.useMemo(() => {
     return DASHBOARD_NAV.map((item) => {
-      const isExactRoot = item.href === "/dashboard"
+      const isExactRoot = item.href === "/admin"
       const matches = isExactRoot
-        ? pathname === "/dashboard" || pathname === "/dashboard/"
+        ? pathname === "/admin" || pathname === "/admin/"
         : pathname === item.href || pathname.startsWith(`${item.href}/`)
       return matches ? { ...item, active: true } : item
     })
@@ -179,7 +177,7 @@ function UserMenu({
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <a href="/dashboard/settings">Settings</a>
+          <a href="/admin/settings">Settings</a>
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={(e) => {

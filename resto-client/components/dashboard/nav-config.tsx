@@ -1,13 +1,8 @@
 /**
- * Sidebar navigation config — single source of truth.
+ * Sidebar navigation config — single source of truth for the /admin panel.
  *
- * Pages in `(dashboard)/dashboard/...` slug here; the DashboardShell
- * reads from `getNavForPathname(pathname)` to set the active item.
- *
- * Restaurant-aligned. Icon mappings exist in
- * `components/dashboard/elera-shell.tsx` for these labels:
- *   Overview, Orders, KDS, Tables, Menu, Customers, Employees,
- *   Finance, Inventory, Reports, Settings.
+ * Pages in `app/tenant/[slug]/admin/...` slug here.
+ * The DashboardShell reads from `getNavForPathname(pathname)` to set the active item.
  */
 import * as React from "react"
 
@@ -20,45 +15,45 @@ export type DashboardNavItem = {
 
 export const DASHBOARD_NAV: DashboardNavItem[] = [
   // Operations
-  { label: "Overview", section: "Operations", href: "/dashboard" },
-  { label: "Orders", section: "Operations", href: "/dashboard/orders" },
-  { label: "KDS", section: "Operations", href: "/dashboard/kds" },
-  { label: "Tables", section: "Operations", href: "/dashboard/tables" },
+  { label: "Overview", section: "Operations", href: "/admin" },
+  { label: "Orders", section: "Operations", href: "/admin/orders" },
+  { label: "KDS", section: "Operations", href: "/admin/kds" },
+  { label: "Tables", section: "Operations", href: "/admin/tables" },
 
   // Catalog
-  { label: "Menu", section: "Catalog", href: "/dashboard/menu" },
+  { label: "Menu", section: "Catalog", href: "/admin/menu" },
+
+  // Team & Access (Phase 1 Role Management)
+  { label: "Staff Roles", section: "Access", href: "/admin/roles" },
 
   // People
-  { label: "Customers", section: "People", href: "/dashboard/customers" },
-  { label: "Employees", section: "People", href: "/dashboard/employees" },
+  { label: "Customers", section: "People", href: "/admin/customers" },
+  { label: "Employees", section: "People", href: "/admin/employees" },
 
   // Operations / inventory & money
-  { label: "Finance", section: "Money", href: "/dashboard/finance" },
-  { label: "Inventory", section: "Money", href: "/dashboard/inventory" },
+  { label: "Finance", section: "Money", href: "/admin/finance" },
+  { label: "Inventory", section: "Money", href: "/admin/inventory" },
 
   // Insight / system
-  { label: "Reports", section: "System", href: "/dashboard/reports" },
-  { label: "Offers", section: "System", href: "/dashboard/offers" },
-  { label: "Service Requests", section: "System", href: "/dashboard/service-requests" },
-  { label: "Settings", section: "System", href: "/dashboard/settings" },
+  { label: "Reports", section: "System", href: "/admin/reports" },
+  { label: "Offers", section: "System", href: "/admin/offers" },
+  { label: "Service Requests", section: "System", href: "/admin/service-requests" },
+  { label: "Settings", section: "System", href: "/admin/settings" },
 ]
 
 /**
  * Given the current pathname, return the nav array with the matching
  * item's `active` flag set. Falls back to Overview when no match.
- *
- * Pattern match is prefix-based so `/dashboard/orders/abc` keeps "Orders"
- * active.
  */
 export function getNavForPathname(pathname: string): {
-  nav: typeof DASHBOARD_NAV[number][]
+  nav: (typeof DASHBOARD_NAV)[number][]
   activeLabel: string
 } {
   let activeLabel = "Overview"
   const items = DASHBOARD_NAV.map((item) => {
-    const isExactRoot = item.href === "/dashboard"
+    const isExactRoot = item.href === "/admin"
     const matches = isExactRoot
-      ? pathname === "/dashboard" || pathname === "/dashboard/"
+      ? pathname === "/admin" || pathname === "/admin/"
       : pathname === item.href || pathname.startsWith(`${item.href}/`)
 
     if (matches) activeLabel = item.label
@@ -68,9 +63,6 @@ export function getNavForPathname(pathname: string): {
   return { nav: items, activeLabel }
 }
 
-/**
- * Resolves the label-to-href map once at module load.
- */
 export const NAV_BY_LABEL: Record<string, string> = Object.fromEntries(
   DASHBOARD_NAV.map((n) => [n.label, n.href]),
 )

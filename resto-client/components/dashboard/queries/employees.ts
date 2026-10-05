@@ -1,11 +1,11 @@
 /**
- * Employee hooks — list, shifts, attendance.
+ * Employee hooks — list, shifts, attendance (Mock-powered for UI).
  */
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-
-import { api, qkeys } from "@/lib/api/client"
+import { qkeys } from "@/lib/api/client"
+import { mockEmployees } from "@/lib/mock-data"
 
 export type Employee = {
   id: string
@@ -22,16 +22,28 @@ export type Employee = {
   roles: { role: { id: string; name: string; permissions: string[] } }[]
 }
 
+const EMPLOYEES: Employee[] = mockEmployees.map((e, idx) => ({
+  id: e.id,
+  branchId: "branch-main",
+  employeeCode: e.employeeCode,
+  displayName: e.displayName,
+  email: e.email,
+  phone: `+1 (415) 555-020${idx}`,
+  employmentType: e.employmentType,
+  status: e.status as "active",
+  startDate: "2025-01-10",
+  endDate: null,
+  skills: ["Food Safety", "Hospitality", "Inventory"],
+  roles: [{ role: { id: `r_${idx}`, name: e.role, permissions: ["*"] } }],
+}))
+
 export function useEmployees(filter: {
   branchId?: string
   status?: "active" | "inactive" | "terminated"
 } = {}) {
   return useQuery({
     queryKey: qkeys.employees.list(filter),
-    queryFn: () =>
-      api.get<Employee[]>("/api/employees", {
-        query: { branchId: filter.branchId, status: filter.status },
-      }),
+    queryFn: async (): Promise<Employee[]> => EMPLOYEES,
     refetchInterval: 60_000,
   })
 }
@@ -41,7 +53,9 @@ export function useEmployeeDetail(employeeId: string | null) {
     queryKey: employeeId
       ? qkeys.employees.detail(employeeId)
       : qkeys.employees.detail("none"),
-    queryFn: () => api.get<Employee>(`/api/employees/${employeeId}`),
+    queryFn: async (): Promise<Employee | null> => {
+      return EMPLOYEES.find((e) => e.id === employeeId) ?? null
+    },
     enabled: !!employeeId,
   })
 }
@@ -63,10 +77,19 @@ export function useEmployeeShifts(employeeId: string | null, range?: { from?: st
     queryKey: employeeId
       ? qkeys.employees.shifts(employeeId, range)
       : qkeys.employees.shifts("none", range),
-    queryFn: () =>
-      api.get<Shift[]>(`/api/employees/${employeeId}/shifts`, {
-        query: { from: range?.from, to: range?.to },
-      }),
+    queryFn: async (): Promise<Shift[]> => [
+      {
+        id: "sh_1",
+        employeeId: employeeId || "emp_1",
+        branchId: "branch-main",
+        startsAt: new Date(Date.now() - 4 * 3600 * 1000).toISOString(),
+        endsAt: new Date(Date.now() + 4 * 3600 * 1000).toISOString(),
+        role: "Shift Lead",
+        station: "Floor",
+        notes: "Evening rush management",
+        status: "active",
+      },
+    ],
     enabled: !!employeeId,
     refetchInterval: 60_000,
   })
@@ -92,10 +115,20 @@ export function useEmployeeAttendance(employeeId: string | null) {
     queryKey: employeeId
       ? qkeys.employees.attendance(employeeId)
       : qkeys.employees.attendance("none"),
-    queryFn: () =>
-      api.get<AttendanceList>(`/api/employees/${employeeId}/attendance`, {
-        query: { limit: 50 },
-      }),
+    queryFn: async (): Promise<AttendanceList> => ({
+      items: [
+        {
+          id: "att_1",
+          employeeId: employeeId || "emp_1",
+          branchId: "branch-main",
+          action: "clock_in",
+          shiftId: "sh_1",
+          notes: null,
+          occurredAt: new Date(Date.now() - 4 * 3600 * 1000).toISOString(),
+        },
+      ],
+      nextCursor: null,
+    }),
     enabled: !!employeeId,
     refetchInterval: 30_000,
   })

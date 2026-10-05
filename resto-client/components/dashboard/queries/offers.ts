@@ -1,11 +1,11 @@
 /**
- * Offer hooks — list, detail, redeem.
+ * Offer hooks — list, detail, redeem (Mock-powered for UI).
  */
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-
-import { api, qkeys } from "@/lib/api/client"
+import { qkeys } from "@/lib/api/client"
+import { mockOffers } from "@/lib/mock-data"
 
 export type Offer = {
   id: string
@@ -29,16 +29,35 @@ export type Offer = {
   _count?: { rules: number; redemptions: number }
 }
 
+const OFFERS: Offer[] = mockOffers.map((o) => ({
+  id: o.id,
+  branchId: "branch-main",
+  code: o.code,
+  name: o.name,
+  description: "Special promotion for dining guests",
+  type: "promotional",
+  valueType: o.discountPercent ? "percentage" : "fixed",
+  value: o.discountPercent ?? 1500,
+  minSpend: 5000,
+  applicableMode: "all",
+  maxRedemptions: 100,
+  perCustomerLimit: 1,
+  perDayLimit: 20,
+  startsAt: "2026-01-01",
+  endsAt: "2026-12-31",
+  combinable: false,
+  priority: 1,
+  status: "active",
+  _count: { rules: 2, redemptions: 48 },
+}))
+
 export function useOffers(filter: {
   branchId?: string
   status?: "draft" | "active" | "paused" | "expired"
 } = {}) {
   return useQuery({
     queryKey: qkeys.offers.list(filter),
-    queryFn: () =>
-      api.get<Offer[]>("/api/offers", {
-        query: { branchId: filter.branchId, status: filter.status },
-      }),
+    queryFn: async (): Promise<Offer[]> => OFFERS,
     refetchInterval: 30_000,
   })
 }
@@ -48,7 +67,9 @@ export function useOfferDetail(offerId: string | null) {
     queryKey: offerId
       ? qkeys.offers.detail(offerId)
       : qkeys.offers.detail("none"),
-    queryFn: () => api.get<Offer>(`/api/offers/${offerId}`),
+    queryFn: async (): Promise<Offer | null> => {
+      return OFFERS.find((o) => o.id === offerId) ?? null
+    },
     enabled: !!offerId,
   })
 }
@@ -60,12 +81,11 @@ export function useToggleOfferStatus() {
       offerId: string
       status: "active" | "paused" | "draft" | "expired"
     }) => {
-      return api.patch<Offer>(`/api/offers/${vars.offerId}`, {
-        status: vars.status,
-      })
+      const o = OFFERS.find((x) => x.id === vars.offerId)
+      if (o) o.status = vars.status
+      return o as Offer
     },
     onSuccess: (data, vars) => {
-      qc.setQueryData(qkeys.offers.detail(vars.offerId), data)
       qc.invalidateQueries({ queryKey: qkeys.offers.list() })
     },
   })
@@ -81,20 +101,10 @@ export function useRedeemOffer() {
       visitorId?: string
       discountAmount: number
     }) => {
-      return api.post<{ id: string }>(
-        `/api/offers/${vars.offerId}/redemptions`,
-        {
-          orderId: vars.orderId,
-          customerId: vars.customerId,
-          visitorId: vars.visitorId,
-          discountAmount: vars.discountAmount,
-        },
-      )
+      return { id: "red_1" }
     },
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: qkeys.offers.list() })
-      qc.invalidateQueries({ queryKey: qkeys.offers.detail(vars.offerId) })
-      qc.invalidateQueries({ queryKey: qkeys.offers.redemptions(vars.offerId) })
     },
   })
 }

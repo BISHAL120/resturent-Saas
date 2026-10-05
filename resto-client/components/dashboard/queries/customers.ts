@@ -1,11 +1,11 @@
 /**
- * Customer hooks — list, detail, loyalty.
+ * Customer hooks — list, detail, loyalty (Mock-powered for UI).
  */
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-
-import { api, qkeys } from "@/lib/api/client"
+import { qkeys } from "@/lib/api/client"
+import { mockCustomers } from "@/lib/mock-data"
 
 export type Customer = {
   id: string
@@ -34,6 +34,21 @@ export type LoyaltyAccount = {
   updatedAt: string
 }
 
+const CUSTOMERS: Customer[] = mockCustomers.map((c) => ({
+  id: c.id,
+  displayName: c.displayName,
+  phone: c.phone,
+  phoneVerified: true,
+  email: c.email,
+  emailVerified: true,
+  birthday: "1990-05-15",
+  language: "en",
+  tags: c.tags,
+  status: "active",
+  createdAt: new Date(Date.now() - 90 * 24 * 3600 * 1000).toISOString(),
+  updatedAt: new Date().toISOString(),
+}))
+
 export function useCustomers(filter: {
   q?: string
   status?: "active" | "merged" | "deleted"
@@ -41,10 +56,18 @@ export function useCustomers(filter: {
 } = {}) {
   return useQuery({
     queryKey: qkeys.customers.list(filter),
-    queryFn: () =>
-      api.get<CustomerList>("/api/customers", {
-        query: { q: filter.q, status: filter.status, limit: filter.limit ?? 50 },
-      }),
+    queryFn: async (): Promise<CustomerList> => {
+      let items = [...CUSTOMERS]
+      if (filter.q) {
+        const query = filter.q.toLowerCase()
+        items = items.filter(
+          (c) =>
+            c.displayName.toLowerCase().includes(query) ||
+            (c.email && c.email.toLowerCase().includes(query)),
+        )
+      }
+      return { items, nextCursor: null }
+    },
     refetchInterval: 30_000,
   })
 }
@@ -54,9 +77,10 @@ export function useCustomerDetail(customerId: string | null) {
     queryKey: customerId
       ? qkeys.customers.detail(customerId)
       : qkeys.customers.detail("none"),
-    queryFn: () => api.get<Customer>(`/api/customers/${customerId}`),
+    queryFn: async (): Promise<Customer | null> => {
+      return CUSTOMERS.find((c) => c.id === customerId) ?? null
+    },
     enabled: !!customerId,
-    refetchInterval: 30_000,
   })
 }
 
@@ -65,8 +89,15 @@ export function useCustomerLoyalty(customerId: string | null) {
     queryKey: customerId
       ? qkeys.customers.loyalty(customerId)
       : qkeys.customers.loyalty("none"),
-    queryFn: () =>
-      api.get<LoyaltyAccount>(`/api/loyalty/accounts/${customerId}`),
+    queryFn: async (): Promise<LoyaltyAccount> => ({
+      id: "loy_1",
+      customerId: customerId || "cust_1",
+      pointsBalance: 480,
+      lifetimePoints: 1250,
+      tier: "Platinum Gourmet",
+      createdAt: new Date(Date.now() - 90 * 24 * 3600 * 1000).toISOString(),
+      updatedAt: new Date().toISOString(),
+    }),
     enabled: !!customerId,
     staleTime: 60_000,
   })

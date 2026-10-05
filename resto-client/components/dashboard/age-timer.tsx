@@ -3,10 +3,10 @@
 /**
  * AgeTimer — live "X minutes ago" ticker for KDS tickets.
  *
- * Updates every 5s to match KDS poll interval. Uses `requestAnimationFrame`
- * for the boundary check but only paints once per minute-change to avoid
- * pointless re-renders. After 30 minutes the text turns amber; after 60
- * minutes it turns rose (high SLA risk).
+ * Updates every 5s to match the KDS poll interval. The current time lives
+ * in state and is refreshed from timer callbacks, so render stays pure and
+ * SSR/hydration can't disagree. After 30 minutes the text turns amber;
+ * after 60 minutes it turns rose (high SLA risk).
  */
 import * as React from "react"
 
@@ -31,33 +31,40 @@ export function AgeTimer({
   warnAtMin?: number
   dangerAtMin?: number
 }) {
-  const [tick, setTick] = React.useState(0)
+  const [now, setNow] = React.useState<number | null>(null)
 
   React.useEffect(() => {
-    const id = setInterval(() => setTick((t) => t + 1), 5_000)
-    return () => clearInterval(id)
+    const update = () => setNow(Date.now())
+    // First paint after mount settles the value (~next frame) without
+    // reading the clock during render.
+    const raf = requestAnimationFrame(update)
+    const id = setInterval(update, 5_000)
+    return () => {
+      cancelAnimationFrame(raf)
+      clearInterval(id)
+    }
   }, [])
 
-  // tick is read so React tracks the dependency.
-  void tick
+  const age =
+    now == null
+      ? null
+      : Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000))
 
-  const age = Math.max(
-    0,
-    Math.floor((Date.now() - new Date(iso).getTime()) / 60_000),
-  )
   const tone =
-    age >= dangerAtMin
-      ? "text-rose-600 dark:text-rose-400"
-      : age >= warnAtMin
-        ? "text-amber-700 dark:text-amber-300"
-        : "text-muted-foreground"
+    age == null
+      ? "text-muted-foreground"
+      : age >= dangerAtMin
+        ? "text-rose-600 dark:text-rose-400"
+        : age >= warnAtMin
+          ? "text-amber-700 dark:text-amber-300"
+          : "text-muted-foreground"
 
   return (
     <span
       className={cn("font-mono tabular-nums text-[11px]", tone, className)}
       title={new Date(iso).toLocaleString()}
     >
-      {fmtAge(age)}
+      {age == null ? "—" : fmtAge(age)}
     </span>
   )
 }

@@ -1,14 +1,11 @@
 /**
- * Menu hooks — items, modifier groups, allergens.
- *
- * Menu items can be filtered by category / featured / popular; the
- * /api/menu/items endpoint is paginated via `nextCursor`.
+ * Menu hooks — items, modifier groups, allergens (Mock-powered for UI).
  */
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-
-import { api, qkeys } from "@/lib/api/client"
+import { qkeys } from "@/lib/api/client"
+import { mockMenuItems, mockCategories } from "@/lib/mock-data"
 
 export type MenuPrice = {
   id: string
@@ -76,6 +73,36 @@ export type MenuItem = {
 
 export type MenuItemList = { items: MenuItem[]; nextCursor: string | null }
 
+const MOCK_ITEMS: MenuItem[] = mockMenuItems.map((m, idx) => ({
+  id: m.id,
+  menuId: "menu_main",
+  categoryId: m.categoryId,
+  sku: `SKU-${idx + 100}`,
+  name: m.name,
+  description: m.description,
+  imageUrl: null,
+  basePrice: m.price,
+  taxCategory: "standard",
+  prepMinutes: 15,
+  station: (idx % 2 === 0 ? "kitchen" : "grill") as MenuItem["station"],
+  isFeatured: m.featured,
+  isPopular: true,
+  isSoldOut: m.status === "sold_out",
+  position: idx + 1,
+  visibility: "visible",
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+  scheduleStart: null,
+  scheduleEnd: null,
+  deletedAt: null,
+  prices: [{ id: `pr_${idx}`, channel: "dine_in", amount: m.price, currency: "USD", effectiveFrom: null, effectiveTo: null }],
+  allergens: m.allergens.map((code) => ({
+    allergen: { id: `all_${code}`, code, name: code.toUpperCase(), iconUrl: null, severity: "medium" },
+  })),
+  modifierGroups: [],
+  category: { id: m.categoryId, name: "Specials", slug: "specials" },
+}))
+
 export function useMenuItems(filter: {
   categoryId?: string
   menuId?: string
@@ -89,20 +116,14 @@ export function useMenuItems(filter: {
 } = {}) {
   return useQuery({
     queryKey: qkeys.menu.items(filter),
-    queryFn: () =>
-      api.get<MenuItemList>("/api/menu/items", {
-        query: {
-          categoryId: filter.categoryId,
-          menuId: filter.menuId,
-          branchId: filter.branchId,
-          visibility: filter.visibility,
-          isFeatured: filter.isFeatured,
-          isPopular: filter.isPopular,
-          includeSoldOut: filter.includeSoldOut ?? true,
-          q: filter.q,
-          limit: filter.limit ?? 50,
-        },
-      }),
+    queryFn: async (): Promise<MenuItemList> => {
+      let items = [...MOCK_ITEMS]
+      if (filter.q) {
+        const query = filter.q.toLowerCase()
+        items = items.filter((it) => it.name.toLowerCase().includes(query))
+      }
+      return { items, nextCursor: null }
+    },
     refetchInterval: 30_000,
   })
 }
@@ -110,16 +131,33 @@ export function useMenuItems(filter: {
 export function useMenuItem(itemId: string | null) {
   return useQuery({
     queryKey: itemId ? qkeys.menu.item(itemId) : qkeys.menu.item("none"),
-    queryFn: () => api.get<MenuItem>(`/api/menu/items/${itemId}`),
+    queryFn: async (): Promise<MenuItem | null> => {
+      return MOCK_ITEMS.find((it) => it.id === itemId) ?? null
+    },
     enabled: !!itemId,
-    refetchInterval: 30_000,
   })
 }
 
 export function useModifierGroups() {
   return useQuery({
     queryKey: qkeys.menu.modifierGroups(),
-    queryFn: () => api.get<MenuModifierGroup[]>("/api/menu/modifier-groups"),
+    queryFn: async (): Promise<MenuModifierGroup[]> => [
+      {
+        id: "mg_1",
+        name: "Meat Temperature",
+        description: "How would you like your steak cooked?",
+        minSelect: 1,
+        maxSelect: 1,
+        isRequired: true,
+        repeatBehavior: "none",
+        options: [
+          { id: "opt_rare", name: "Rare", priceDelta: 0, isDefault: false, isAvailable: true },
+          { id: "opt_medrare", name: "Medium Rare", priceDelta: 0, isDefault: true, isAvailable: true },
+          { id: "opt_med", name: "Medium", priceDelta: 0, isDefault: false, isAvailable: true },
+          { id: "opt_well", name: "Well Done", priceDelta: 0, isDefault: false, isAvailable: true },
+        ],
+      },
+    ],
     staleTime: 5 * 60_000,
   })
 }
@@ -127,64 +165,39 @@ export function useModifierGroups() {
 export function useAllergens() {
   return useQuery({
     queryKey: qkeys.menu.allergens(),
-    queryFn: () => api.get<MenuAllergen[]>("/api/menu/allergens"),
+    queryFn: async (): Promise<MenuAllergen[]> => [
+      { id: "all_1", code: "gluten", name: "Gluten", iconUrl: null, severity: "high" },
+      { id: "all_2", code: "dairy", name: "Dairy", iconUrl: null, severity: "medium" },
+      { id: "all_3", code: "nuts", name: "Nuts", iconUrl: null, severity: "high" },
+      { id: "all_4", code: "seafood", name: "Seafood", iconUrl: null, severity: "high" },
+    ],
     staleTime: 60 * 60_000,
   })
 }
 
-/**
- * Toggle the `isSoldOut` flag on a menu item. Used by the menu list's
- * availability switch and by the item detail page. The dedicated
- * `/availability` subroute is preferred over a full PATCH when only
- * availability changes — it's a smaller payload and the route exists
- * for exactly that case.
- */
 export function useToggleAvailability() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (vars: { itemId: string; isSoldOut: boolean }) => {
-      return api.patch<MenuItem>(
-        `/api/menu/items/${vars.itemId}/availability`,
-        { isSoldOut: vars.isSoldOut },
-      )
+      const it = MOCK_ITEMS.find((i) => i.id === vars.itemId)
+      if (it) it.isSoldOut = vars.isSoldOut
+      return it as MenuItem
     },
     onSuccess: (data, vars) => {
-      qc.setQueryData(qkeys.menu.item(vars.itemId), data)
       qc.invalidateQueries({ queryKey: qkeys.menu.items() })
     },
   })
 }
 
-/**
- * Update menu item fields (name, description, price, visibility, …).
- * Used by the item detail edit form.
- */
 export function useUpdateMenuItem() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (vars: {
-      itemId: string
-      patch: Partial<
-        Pick<
-          MenuItem,
-          | "name"
-          | "description"
-          | "imageUrl"
-          | "taxCategory"
-          | "prepMinutes"
-          | "station"
-          | "isFeatured"
-          | "isPopular"
-          | "isSoldOut"
-          | "position"
-          | "visibility"
-        >
-      >
-    }) => {
-      return api.patch<MenuItem>(`/api/menu/items/${vars.itemId}`, vars.patch)
+    mutationFn: async (vars: { itemId: string; patch: Partial<MenuItem> }) => {
+      const it = MOCK_ITEMS.find((i) => i.id === vars.itemId)
+      if (it) Object.assign(it, vars.patch)
+      return it as MenuItem
     },
     onSuccess: (data, vars) => {
-      qc.setQueryData(qkeys.menu.item(vars.itemId), data)
       qc.invalidateQueries({ queryKey: qkeys.menu.items() })
     },
   })

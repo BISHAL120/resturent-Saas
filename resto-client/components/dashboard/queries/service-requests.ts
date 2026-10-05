@@ -1,11 +1,11 @@
 /**
- * Service-requests hook — list + status filter, 5s poll.
+ * Service-requests hook — list + status filter (Mock-powered for UI).
  */
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-
-import { api, qkeys } from "@/lib/api/client"
+import { qkeys } from "@/lib/api/client"
+import { mockServiceRequests } from "@/lib/mock-data"
 
 export type ServiceRequest = {
   id: string
@@ -31,18 +31,40 @@ export type ServiceRequestList = {
   nextCursor: string | null
 }
 
+const REQUESTS: ServiceRequest[] = mockServiceRequests.map((r, idx) => ({
+  id: r.id,
+  branchId: "branch-main",
+  tableSessionId: `sess_${idx}`,
+  orderId: `ord_10${idx + 1}`,
+  visitorId: null,
+  visitId: null,
+  type: r.type === "water_refill" ? "water" : "bill",
+  status: r.status === "pending" ? "new" : "acknowledged",
+  priority: "normal",
+  notes: `Guest requested ${r.type.replace("_", " ")} at ${r.tableLabel}`,
+  assignedToId: "emp_1",
+  acknowledgedAt: null,
+  resolvedAt: null,
+  resolutionNotes: null,
+  createdAt: r.requestedAt,
+  updatedAt: r.requestedAt,
+}))
+
 export function useServiceRequests(filter: {
   branchId?: string
   status?: string
   limit?: number
 } = {}) {
   return useQuery({
-    queryKey: qkeys.serviceRequests.list(filter.branchId, filter.status ?? "all"),
-    queryFn: () =>
-      api.get<ServiceRequestList>("/api/service-requests", {
-        query: { branchId: filter.branchId, status: filter.status, limit: filter.limit ?? 50 },
-      }),
-    enabled: !!filter.branchId,
+    queryKey: qkeys.serviceRequests.list({ branchId: filter.branchId, status: filter.status }),
+    queryFn: async (): Promise<ServiceRequestList> => {
+      let items = [...REQUESTS]
+      if (filter.status && filter.status !== "all") {
+        items = items.filter((i) => i.status === filter.status)
+      }
+      return { items, nextCursor: null }
+    },
+    enabled: true,
     refetchInterval: 5_000,
   })
 }
@@ -56,11 +78,9 @@ export function useUpdateServiceRequest() {
       resolutionNotes?: string
       assignedToId?: string
     }) => {
-      return api.patch<ServiceRequest>(`/api/service-requests/${vars.id}`, {
-        status: vars.status,
-        resolutionNotes: vars.resolutionNotes,
-        assignedToId: vars.assignedToId,
-      })
+      const r = REQUESTS.find((x) => x.id === vars.id)
+      if (r && vars.status) r.status = vars.status
+      return r as ServiceRequest
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qkeys.serviceRequests.list() })

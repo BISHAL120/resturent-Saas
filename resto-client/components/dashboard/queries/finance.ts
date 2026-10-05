@@ -1,11 +1,11 @@
 /**
- * Finance hooks — sales summary, cash drawers, expenses, refunds.
+ * Finance hooks — sales summary, cash drawers, expenses, refunds (Mock-powered for UI).
  */
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-
-import { api, qkeys } from "@/lib/api/client"
+import { qkeys } from "@/lib/api/client"
+import { mockSalesSummary } from "@/lib/mock-data"
 
 export type SalesSummary = {
   branchId: string
@@ -39,11 +39,8 @@ export function useSalesSummary(filter: {
 } = {}) {
   return useQuery({
     queryKey: qkeys.finance.sales(filter.branchId, filter.from, filter.to),
-    queryFn: () =>
-      api.get<SalesSummary>("/api/finance/sales", {
-        query: { branchId: filter.branchId, from: filter.from, to: filter.to },
-      }),
-    enabled: !!filter.branchId,
+    queryFn: async (): Promise<SalesSummary> => mockSalesSummary,
+    enabled: true,
     refetchInterval: 30_000,
   })
 }
@@ -65,11 +62,22 @@ export type CashDrawer = {
 export function useCashDrawers(filter: { branchId?: string; status?: string } = {}) {
   return useQuery({
     queryKey: qkeys.finance.cashDrawers(filter.branchId, filter.status),
-    queryFn: () =>
-      api.get<CashDrawer[]>("/api/finance/cash-drawers", {
-        query: { branchId: filter.branchId, status: filter.status },
-      }),
-    enabled: !!filter.branchId,
+    queryFn: async (): Promise<CashDrawer[]> => [
+      {
+        id: "cd_1",
+        branchId: "branch-main",
+        staffId: "emp_1",
+        openedAt: new Date(Date.now() - 8 * 3600 * 1000).toISOString(),
+        closedAt: null,
+        openingFloat: 30000,
+        expectedTotal: 84000,
+        actualTotal: null,
+        variance: null,
+        varianceReason: null,
+        status: "open",
+      },
+    ],
+    enabled: true,
     refetchInterval: 30_000,
   })
 }
@@ -99,11 +107,40 @@ export function useExpenses(filter: {
 } = {}) {
   return useQuery({
     queryKey: qkeys.finance.expenses(filter.branchId, filter.status),
-    queryFn: () =>
-      api.get<ExpenseList>("/api/finance/expenses", {
-        query: { branchId: filter.branchId, status: filter.status, category: filter.category, limit: filter.limit ?? 50 },
-      }),
-    enabled: !!filter.branchId,
+    queryFn: async (): Promise<ExpenseList> => ({
+      items: [
+        {
+          id: "exp_1",
+          branchId: "branch-main",
+          category: "Ingredients",
+          vendor: "Golden State Produce",
+          description: "Organic microgreens and seasonal vegetables",
+          amount: 28400,
+          currency: "USD",
+          occurredAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
+          approvedById: "emp_1",
+          status: "approved",
+          attachmentUrl: null,
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: "exp_2",
+          branchId: "branch-main",
+          category: "Linen & Laundry",
+          vendor: "Bay Area Commercial Linen",
+          description: "Tablecloths and kitchen aprons weekly service",
+          amount: 14500,
+          currency: "USD",
+          occurredAt: new Date(Date.now() - 96 * 3600 * 1000).toISOString(),
+          approvedById: "emp_1",
+          status: "approved",
+          attachmentUrl: null,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      nextCursor: null,
+    }),
+    enabled: true,
     refetchInterval: 30_000,
   })
 }
@@ -122,11 +159,22 @@ export type Refund = {
 export function useRefunds(filter: { branchId?: string } = {}) {
   return useQuery({
     queryKey: qkeys.finance.refunds(filter.branchId),
-    queryFn: () =>
-      api.get<{ items: Refund[]; nextCursor: string | null }>("/api/finance/refunds", {
-        query: { branchId: filter.branchId },
-      }),
-    enabled: !!filter.branchId,
+    queryFn: async (): Promise<{ items: Refund[]; nextCursor: string | null }> => ({
+      items: [
+        {
+          id: "ref_1",
+          paymentId: "pay_1",
+          orderId: "ord_104",
+          amount: 3500,
+          reason: "Order modification after guest left table early",
+          status: "completed",
+          processedAt: new Date(Date.now() - 3600 * 1000).toISOString(),
+          createdAt: new Date(Date.now() - 3600 * 1000).toISOString(),
+        },
+      ],
+      nextCursor: null,
+    }),
+    enabled: true,
     refetchInterval: 30_000,
   })
 }
