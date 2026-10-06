@@ -38,6 +38,9 @@ export type TenantOrg = {
   name: string
   slug: string
   status: string
+  /** Tenant branding — consumed by the storefront theme (validated there). */
+  logoUrl: string | null
+  primaryColor: string | null
   subscription: {
     plan: string
     status: string
@@ -56,6 +59,8 @@ export const getTenantBySlug = cache(async (slug: string): Promise<TenantOrg | n
       slug: true,
       status: true,
       deletedAt: true,
+      logoUrl: true,
+      primaryColor: true,
       subscriptions: {
         orderBy: { createdAt: "desc" },
         take: 5,
@@ -69,6 +74,8 @@ export const getTenantBySlug = cache(async (slug: string): Promise<TenantOrg | n
     name: org.name,
     slug: org.slug,
     status: org.status,
+    logoUrl: org.logoUrl,
+    primaryColor: org.primaryColor,
     subscription: pickCurrentSubscription(org.subscriptions),
   }
 })
@@ -105,6 +112,8 @@ export const requireTenantMember = cache(async (): Promise<TenantContext> => {
             slug: true,
             status: true,
             deletedAt: true,
+            logoUrl: true,
+            primaryColor: true,
             subscriptions: {
               orderBy: { createdAt: "desc" },
               take: 5,
@@ -122,6 +131,8 @@ export const requireTenantMember = cache(async (): Promise<TenantContext> => {
         name: memberRecord.organization.name,
         slug: memberRecord.organization.slug,
         status: memberRecord.organization.status,
+        logoUrl: memberRecord.organization.logoUrl,
+        primaryColor: memberRecord.organization.primaryColor,
         subscription: pickCurrentSubscription(memberRecord.organization.subscriptions),
       }
     }
