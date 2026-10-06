@@ -195,6 +195,20 @@ export const qkeys = {
     sessions: () => [...qkeys.all, "waiter", "sessions"] as const,
     customers: () => [...qkeys.all, "waiter", "customers"] as const,
   },
+  storefront: {
+    catalog: () => [...qkeys.all, "storefront", "catalog"] as const,
+    item: (slug: string) =>
+      [...qkeys.all, "storefront", "item", slug] as const,
+    offers: () => [...qkeys.all, "storefront", "offers"] as const,
+    reviews: (itemId?: string | null) =>
+      [...qkeys.all, "storefront", "reviews", itemId ?? "all"] as const,
+    rewards: () => [...qkeys.all, "storefront", "rewards"] as const,
+    notifications: () =>
+      [...qkeys.all, "storefront", "notifications"] as const,
+    orders: () => [...qkeys.all, "storefront", "orders"] as const,
+    order: (id: string) =>
+      [...qkeys.all, "storefront", "order", id] as const,
+  },
   inventory: {
     ingredients: (filter?: Record<string, unknown>) =>
       [...qkeys.all, "inventory", "ingredients", filter ?? {}] as const,
