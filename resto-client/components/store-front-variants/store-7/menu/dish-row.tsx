@@ -15,7 +15,7 @@ import {
 } from "../common/ui"
 import { useItemSheet } from "../dish/item-sheet"
 import { needsCustomization, quickAdd } from "../dish/dish-card"
-import { setLineQuantity, useCart } from "../lib/storefront-state"
+import { setLineQuantity, useCart } from "@/lib/storefront/state"
 
 /** Horizontal dish row used by the menu and search lists. */
 export function DishRow({ item }: { item: StorefrontMenuItem }) {

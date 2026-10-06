@@ -6,9 +6,9 @@ import { ChevronRight, ShoppingBag } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-import { formatMoney } from "../lib/format"
-import { cartSubtotal } from "../lib/pricing"
-import { useCart, useCartCount, useLocale } from "../lib/storefront-state"
+import { formatMoney } from "@/lib/storefront/format"
+import { cartSubtotal } from "@/lib/storefront/pricing"
+import { useCart, useCartCount, useLocale } from "@/lib/storefront/state"
 
 /** Sticky cart bar, hidden on the cart/checkout screens themselves. */
 export function FloatingCartBar() {

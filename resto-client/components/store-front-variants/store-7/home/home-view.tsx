@@ -2,9 +2,11 @@
 
 import * as React from "react"
 
-import { matchesFacets } from "../queries/storefront"
-import { useLocale } from "../lib/storefront-state"
-import { useStorefrontCatalog } from "../queries/storefront"
+import {
+  matchesFacets,
+  useStorefrontCatalog,
+} from "@/components/storefront/queries/storefront"
+import { useLocale } from "@/lib/storefront/state"
 import {
   DishRail,
   CategoryRail,

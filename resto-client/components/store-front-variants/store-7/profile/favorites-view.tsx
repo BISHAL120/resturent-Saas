@@ -7,8 +7,8 @@ import { Heart } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 import { SkeletonBlock } from "../common/ui"
-import { useLocale, useFavorites } from "../lib/storefront-state"
-import { useStorefrontCatalog } from "../queries/storefront"
+import { useLocale, useFavorites } from "@/lib/storefront/state"
+import { useStorefrontCatalog } from "@/components/storefront/queries/storefront"
 import { DishRow } from "../menu/dish-row"
 
 /** Saved dishes — hearted from anywhere in the storefront. */

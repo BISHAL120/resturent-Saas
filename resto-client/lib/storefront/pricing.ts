@@ -1,6 +1,7 @@
 /**
- * Store-7 pricing — pure functions, no React. Kept separate so a future
- * server pricing pipeline can replace the inputs without touching views.
+ * Shared storefront pricing — pure functions, no React. Kept separate so a
+ * future server pricing pipeline can replace the inputs without touching
+ * views.
  */
 import type {
   FulfilmentMode,
@@ -46,10 +47,22 @@ export function cartSubtotal(lines: readonly CartLine[]): number {
   return lines.reduce((sum, line) => sum + lineTotal(line), 0)
 }
 
+/** A single offer's structural eligibility (min order, non-freebie value). */
+export function isOfferEligible(
+  offer: StorefrontOffer,
+  subtotal: number
+): boolean {
+  return offer.minOrderMinor == null || subtotal >= offer.minOrderMinor
+}
+
 export function discountForOffer(
   subtotal: number,
   offer: StorefrontOffer
 ): number {
+  // Never apply a discount that violates the offer's own rules — callers
+  // may hold a stored code whose minimum no longer holds (e.g. after
+  // quantities were reduced), and totals must stay authoritative.
+  if (!isOfferEligible(offer, subtotal)) return 0
   if (offer.valueType === "percent") {
     const raw = Math.round((subtotal * offer.value) / 100)
     return offer.maxDiscountMinor != null
@@ -71,8 +84,8 @@ export function checkPromo(
   if (!normalized) return { ok: false, reason: "Enter a promo code." }
   const offer = offers.find((o) => o.code === normalized)
   if (!offer) return { ok: false, reason: "That code isn't valid." }
-  if (offer.minOrderMinor != null && subtotal < offer.minOrderMinor) {
-    const shortfall = offer.minOrderMinor - subtotal
+  if (!isOfferEligible(offer, subtotal)) {
+    const shortfall = (offer.minOrderMinor ?? 0) - subtotal
     return {
       ok: false,
       reason: `Add ৳${formatDelta(shortfall)} more to use ${normalized}.`,

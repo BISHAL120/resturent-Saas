@@ -13,7 +13,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 
-import { useStorefrontRestaurant } from "../queries/storefront"
+import { useStorefrontRestaurant } from "@/components/storefront/queries/storefront"
 
 /**
  * Wi-Fi details sheet. Demo-only: the password ships in mock data. The

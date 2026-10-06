@@ -12,9 +12,9 @@ import type { FulfilmentMode, PaymentMethod } from "@/lib/mock-data/storefront"
 import { cn } from "@/lib/utils"
 
 import { STORE_CARD } from "../common/ui"
-import { formatMoney } from "../lib/format"
-import { reserveVisit } from "../lib/loyalty"
-import { computeTotals } from "../lib/pricing"
+import { formatMoney } from "@/lib/storefront/format"
+import { reserveVisit } from "@/lib/storefront/loyalty"
+import { computeTotals } from "@/lib/storefront/pricing"
 import {
   clearCart,
   redeemLoyaltyReward,
@@ -26,14 +26,14 @@ import {
   useCheckoutDraft,
   useGuest,
   useTableContext,
-} from "../lib/storefront-state"
-import { usePlaceStorefrontOrder } from "../queries/orders"
-import { useNow } from "../lib/use-now"
+} from "@/lib/storefront/state"
+import { usePlaceStorefrontOrder } from "@/components/storefront/queries/orders"
+import { useNow } from "@/lib/storefront/use-now"
 import {
   STOREFRONT_PRICING,
   useStorefrontOffers,
   useStorefrontRestaurant,
-} from "../queries/storefront"
+} from "@/components/storefront/queries/storefront"
 import { AddressSheet } from "./address-sheet"
 import { TotalsBreakdown } from "../cart/totals-breakdown"
 
@@ -171,7 +171,7 @@ export function CheckoutView() {
         setTableLabel(normalizedTable)
       }
       clearCart()
-      redeemLoyaltyReward(reserveVisit)
+      redeemLoyaltyReward((account) => reserveVisit(account, order.id))
       toast.success(`Order ${order.publicReference} placed`)
       router.push(`/store-7/orders/${order.id}`)
     } catch (submitError) {

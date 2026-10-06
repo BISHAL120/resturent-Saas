@@ -14,7 +14,7 @@ import {
 import type { StorefrontAddress } from "@/lib/mock-data/storefront"
 import { cn } from "@/lib/utils"
 
-import { addAddress, updateAddress } from "../lib/storefront-state"
+import { addAddress, updateAddress } from "@/lib/storefront/state"
 
 type Draft = {
   label: StorefrontAddress["label"]

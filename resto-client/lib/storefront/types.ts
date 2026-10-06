@@ -1,5 +1,5 @@
 /**
- * Store-7 UI types — shapes owned by the storefront variant.
+ * Shared storefront UI types — shapes owned by the storefront variants.
  * Domain fixtures/types live in `lib/mock-data/storefront.ts`.
  */
 import type {
@@ -59,6 +59,8 @@ export type LoyaltyStored = {
   target: number
   lifetimeVisits: number
   pendingVisit: boolean
+  /** Order whose completion earns the reserved visit (null when none). */
+  reservedOrderId: string | null
   redeemedRewardIds: string[]
 }
 

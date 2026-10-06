@@ -1,8 +1,8 @@
 /**
- * Store-7 storefront fixtures — the customer-facing catalog for the
- * "super app" variant. Mock-only Phase 1: read by
- * `components/store-front-variants/store-7/queries/*`, mutated in the
- * client session (reviews, placed orders) — nothing persists server-side.
+ * Storefront fixtures — the customer-facing catalog shared by every
+ * storefront variant (store-7, store-8, …). Mock-only: read by
+ * `components/storefront/queries/*`, mutated in the client session
+ * (reviews, placed orders) — nothing persists server-side.
  *
  * Money is minor units (poisha) with BDT as the demo currency. Tax, fees
  * and ETAs here are demo values; the platform plan makes them branch
@@ -100,7 +100,10 @@ export type StorefrontOrder = {
   discount: number
   tax: number
   deliveryFee: number
+  /** Persisted so historic bills stay reconstructable. */
+  serviceChargeMinor?: number
   total: number
+  note?: string | null
   promoCode?: string | null
   paymentMethod: PaymentMethod
   cancelled?: boolean
@@ -121,6 +124,8 @@ export type StorefrontLoyaltyAccount = {
   target: number
   lifetimeVisits: number
   pendingVisit: boolean
+  /** Order whose completion earns the reserved visit. */
+  reservedOrderId: string | null
   redeemedRewardIds: string[]
 }
 
@@ -146,6 +151,8 @@ export type StorefrontRestaurant = {
   rating: number
   ratingCount: number
   priceLevel: string
+  /** Cuisine labels shown in the storefront header ("Pizza • Burgers"). */
+  cuisines: string[]
   openStatus: "open" | "closing_soon" | "closed"
   closesAt: string
   hours: Array<{ days: string; time: string }>
@@ -176,6 +183,7 @@ export const storefrontRestaurant: StorefrontRestaurant = {
   rating: 4.6,
   ratingCount: 1284,
   priceLevel: "৳৳",
+  cuisines: ["Pizza", "Burgers", "Biryani"],
   openStatus: "open",
   closesAt: "11:30 PM",
   hours: [{ days: "Every day", time: "11:00 AM – 11:30 PM" }],
@@ -1163,6 +1171,7 @@ export const storefrontLoyalty: StorefrontLoyaltyAccount = {
   target: 10,
   lifetimeVisits: 24,
   pendingVisit: false,
+  reservedOrderId: null,
   redeemedRewardIds: [],
 }
 
@@ -1209,7 +1218,7 @@ export const storefrontNotifications: StorefrontNotification[] = [
   {
     id: "ntf_1",
     kind: "order",
-    title: "Order S7-1001 delivered",
+    title: "Order ORD-1001 delivered",
     body: "Enjoy! Rate your order to help other diners.",
     createdAt: daysAgo(2),
     read: false,
@@ -1233,7 +1242,7 @@ export const storefrontNotifications: StorefrontNotification[] = [
   {
     id: "ntf_4",
     kind: "order",
-    title: "Order S7-1002 ready for pickup",
+    title: "Order ORD-1002 ready for pickup",
     body: "Your Hyderabadi Chicken Biryani was picked up on time.",
     createdAt: daysAgo(5),
     read: true,
@@ -1254,8 +1263,8 @@ export const storefrontNotifications: StorefrontNotification[] = [
 
 export const storefrontPastOrders: StorefrontOrder[] = [
   {
-    id: "ord_s7_1001",
-    publicReference: "S7-1001",
+    id: "ord_seed_1001",
+    publicReference: "ORD-1001",
     mode: "delivery",
     placedAt: daysAgo(2),
     deliveryAddress: "Flat 4B, House 22, Road 3, Dhanmondi, Dhaka",
@@ -1296,8 +1305,8 @@ export const storefrontPastOrders: StorefrontOrder[] = [
     rating: 4,
   },
   {
-    id: "ord_s7_1002",
-    publicReference: "S7-1002",
+    id: "ord_seed_1002",
+    publicReference: "ORD-1002",
     mode: "pickup",
     placedAt: daysAgo(5),
     customer: { name: "Guest", phone: "+880 1711-000000" },
@@ -1325,8 +1334,8 @@ export const storefrontPastOrders: StorefrontOrder[] = [
     rating: 5,
   },
   {
-    id: "ord_s7_1003",
-    publicReference: "S7-1003",
+    id: "ord_seed_1003",
+    publicReference: "ORD-1003",
     mode: "dine_in",
     tableLabel: "Table 5",
     placedAt: daysAgo(9),

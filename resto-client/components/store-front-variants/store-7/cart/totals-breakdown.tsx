@@ -2,8 +2,8 @@
 
 import type { FulfilmentMode } from "@/lib/mock-data/storefront"
 
-import { formatMoneyExact } from "../lib/format"
-import type { PriceBreakdown } from "../lib/types"
+import { formatMoneyExact } from "@/lib/storefront/format"
+import type { PriceBreakdown } from "@/lib/storefront/types"
 
 /** Shared money breakdown for cart and checkout. */
 export function TotalsBreakdown({

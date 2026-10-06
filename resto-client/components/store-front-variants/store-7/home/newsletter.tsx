@@ -6,7 +6,7 @@ import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 
-import { useLocale } from "../lib/storefront-state"
+import { useLocale } from "@/lib/storefront/state"
 
 /** Offers subscription card. */
 export function Newsletter() {

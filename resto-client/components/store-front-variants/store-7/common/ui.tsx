@@ -11,7 +11,7 @@ import { ChevronRight, Minus, Plus, Star } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-import { formatMoney } from "../lib/format"
+import { formatMoney } from "@/lib/storefront/format"
 
 /** White card with the soft floating lift used across the storefront. */
 export const STORE_CARD =

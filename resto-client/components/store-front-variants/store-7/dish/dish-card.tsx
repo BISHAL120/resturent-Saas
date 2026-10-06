@@ -21,7 +21,7 @@ import {
   toggleFavorite,
   useCart,
   useFavorites,
-} from "../lib/storefront-state"
+} from "@/lib/storefront/state"
 import { useItemSheet } from "./item-sheet"
 
 /** Items with real choices open the sheet; simple ones add straight away. */

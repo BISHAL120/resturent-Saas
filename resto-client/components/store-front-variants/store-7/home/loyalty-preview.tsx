@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils"
 import { storefrontRewards } from "@/lib/mock-data/storefront"
 
 import { SectionHeader } from "../common/ui"
-import { stampsRemaining } from "../lib/loyalty"
-import { useLocale, useLoyalty } from "../lib/storefront-state"
+import { stampsRemaining } from "@/lib/storefront/loyalty"
+import { useLocale, useLoyalty } from "@/lib/storefront/state"
 
 /** Stamp-card preview that links to the full loyalty screen. */
 export function LoyaltyPreview() {

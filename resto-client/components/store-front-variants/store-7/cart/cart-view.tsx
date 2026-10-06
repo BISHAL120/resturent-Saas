@@ -8,8 +8,8 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 
 import { DishThumb, QuantityControl, STORE_CARD } from "../common/ui"
-import { formatMoney } from "../lib/format"
-import { checkPromo, computeTotals } from "../lib/pricing"
+import { formatMoney } from "@/lib/storefront/format"
+import { checkPromo, computeTotals } from "@/lib/storefront/pricing"
 import {
   setCartNote,
   setCartPromo,
@@ -17,8 +17,8 @@ import {
   useCart,
   useCheckoutDraft,
   useLocale,
-} from "../lib/storefront-state"
-import { STOREFRONT_PRICING, useStorefrontOffers } from "../queries/storefront"
+} from "@/lib/storefront/state"
+import { STOREFRONT_PRICING, useStorefrontOffers } from "@/components/storefront/queries/storefront"
 import { TotalsBreakdown } from "./totals-breakdown"
 
 /** Cart — lines, note, promo code and totals. */

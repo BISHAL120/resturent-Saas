@@ -1,13 +1,14 @@
 "use client"
 
 /**
- * Store-7 client state — small persisted external stores built on
- * `useSyncExternalStore` (no extra dependencies). Cart, favorites, guest
+ * Shared storefront client state — small persisted external stores built on
+ * `useSyncExternalStore` (no extra dependencies). Cart, favourites, guest
  * identity, table context, loyalty progress and locale survive refresh and
- * are shared by every storefront route.
+ * are shared by every storefront variant route.
  *
  * Hydration note: stores start from defaults on the server and hydrate from
  * localStorage on the first client subscription, so SSR markup matches.
+ * Legacy `store7-` keys are migrated on first read (see ./storage).
  */
 import * as React from "react"
 
@@ -20,9 +21,10 @@ import {
 } from "@/lib/mock-data/storefront"
 
 import { MAX_LINE_QUANTITY, unitPriceFor } from "./pricing"
-import { completeVisit } from "./loyalty"
+import { completeVisit, releaseVisit } from "./loyalty"
 import { stageAt } from "./order-status"
 import { translate, type Locale } from "./locales"
+import { LEGACY_STOREFRONT_PREFIX, STOREFRONT_STORAGE_PREFIX } from "./storage"
 import type {
   CartLine,
   CartState,
@@ -32,12 +34,11 @@ import type {
   TableContext,
 } from "./types"
 
-const PREFIX = "store7-"
-
 type Store<T> = {
   get: () => T
   set: (next: T | ((prev: T) => T)) => void
   useStore: () => T
+  hydrate: () => void
 }
 
 function createStore<T>(key: string, initial: T): Store<T> {
@@ -52,7 +53,12 @@ function createStore<T>(key: string, initial: T): Store<T> {
     if (hydrated || typeof window === "undefined") return
     hydrated = true
     try {
-      const raw = window.localStorage.getItem(PREFIX + key)
+      // Read the current namespace, falling back to the legacy `store7-`
+      // keys so existing sessions keep their state after the rename.
+      const currentKey = STOREFRONT_STORAGE_PREFIX + key
+      const legacyKey = LEGACY_STOREFRONT_PREFIX + key
+      const currentRaw = window.localStorage.getItem(currentKey)
+      const raw = currentRaw ?? window.localStorage.getItem(legacyKey)
       if (raw == null) return
       const parsed = JSON.parse(raw) as T
       const mergeObjects =
@@ -67,6 +73,13 @@ function createStore<T>(key: string, initial: T): Store<T> {
           ? { ...(initial as object), ...(parsed as object) }
           : parsed
       ) as T
+      // Migrate once: rewrite under the current key, drop the legacy key.
+      if (currentRaw == null) persist()
+      try {
+        window.localStorage.removeItem(legacyKey)
+      } catch {
+        // Ignore — the legacy key is already read.
+      }
       emit()
     } catch {
       // Malformed storage — keep defaults.
@@ -76,7 +89,10 @@ function createStore<T>(key: string, initial: T): Store<T> {
   function persist() {
     if (typeof window === "undefined") return
     try {
-      window.localStorage.setItem(PREFIX + key, JSON.stringify(state))
+      window.localStorage.setItem(
+        STOREFRONT_STORAGE_PREFIX + key,
+        JSON.stringify(state)
+      )
     } catch {
       // Storage unavailable — the session still works in memory.
     }
@@ -92,6 +108,7 @@ function createStore<T>(key: string, initial: T): Store<T> {
       persist()
       emit()
     },
+    hydrate,
     useStore: () =>
       React.useSyncExternalStore(
         (listener) => {
@@ -281,7 +298,35 @@ export function setLineQuantity(lineId: string, quantity: number): void {
 }
 
 export function clearCart(): void {
-  cartStore.set((prev) => ({ ...prev, lines: [], promoCode: null }))
+  cartStore.set((prev) => ({
+    ...prev,
+    lines: [],
+    promoCode: null,
+    orderNote: "",
+  }))
+}
+
+/** Adjust a line by delta — safe under rapid taps (functional update). */
+export function bumpLineQuantity(lineId: string, delta: number): void {
+  cartStore.set((prev) => {
+    const line = prev.lines.find((entry) => entry.lineId === lineId)
+    if (!line) return prev
+    const quantity = line.quantity + delta
+    if (quantity <= 0) {
+      return {
+        ...prev,
+        lines: prev.lines.filter((entry) => entry.lineId !== lineId),
+      }
+    }
+    return {
+      ...prev,
+      lines: prev.lines.map((entry) =>
+        entry.lineId === lineId
+          ? { ...entry, quantity: Math.min(MAX_LINE_QUANTITY, quantity) }
+          : entry
+      ),
+    }
+  })
 }
 
 export function setCartPromo(code: string | null): void {
@@ -314,6 +359,9 @@ function newVisitorId(): string {
 
 /** Generate the anonymous visitor id once, on first client visit. */
 export function ensureVisitorId(): string {
+  // Hydrate first so an existing guest profile is never overwritten by
+  // the empty defaults on routes that don't already subscribe to it.
+  guestStore.hydrate()
   const current = guestStore.get()
   if (current.visitorId) return current.visitorId
   const visitorId = newVisitorId()
@@ -371,15 +419,33 @@ export function removeAddress(id: string): void {
   )
 }
 
-/** Complete the reserved visit once any placed order finishes. */
+/**
+ * Resolve a reserved loyalty visit: stamp only when the reserved order
+ * itself completes, release the reservation when it is cancelled or no
+ * longer exists. Other orders never earn someone else's stamp.
+ */
 export function syncLoyaltyWithOrders(
   orders: readonly StorefrontOrder[],
   now: number = Date.now()
 ): void {
   const current = loyaltyStore.get()
   if (!current.pendingVisit) return
-  const done = orders.some(
-    (order) => !order.cancelled && stageAt(order, now) === "completed"
-  )
-  if (done) loyaltyStore.set(completeVisit(current))
+
+  const reservedId = current.reservedOrderId
+  if (!reservedId) {
+    // Legacy reservation without an order binding — release it.
+    loyaltyStore.set(releaseVisit(current))
+    return
+  }
+
+  const reserved = orders.find((order) => order.id === reservedId)
+  if (!reserved) return
+
+  if (reserved.cancelled) {
+    loyaltyStore.set(releaseVisit(current))
+    return
+  }
+  if (stageAt(reserved, now) === "completed") {
+    loyaltyStore.set(completeVisit(current))
+  }
 }

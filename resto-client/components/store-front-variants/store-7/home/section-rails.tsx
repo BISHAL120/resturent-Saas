@@ -15,9 +15,9 @@ import { cn } from "@/lib/utils"
 
 import { DishCard } from "../dish/dish-card"
 import { DishThumb, Rail, SectionHeader, STORE_CARD } from "../common/ui"
-import { formatMoney } from "../lib/format"
-import { setCartPromo, useLocale } from "../lib/storefront-state"
-import { useStorefrontOffers } from "../queries/storefront"
+import { formatMoney } from "@/lib/storefront/format"
+import { setCartPromo, useLocale } from "@/lib/storefront/state"
+import { useStorefrontOffers } from "@/components/storefront/queries/storefront"
 
 /** Food categories — circular image rail. */
 export function CategoryRail({

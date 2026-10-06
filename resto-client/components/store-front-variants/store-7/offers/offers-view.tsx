@@ -6,14 +6,14 @@ import Link from "next/link"
 import { BadgePercent, Copy } from "lucide-react"
 import { toast } from "sonner"
 
-import { formatMoney } from "../lib/format"
-import { setCartPromo } from "../lib/storefront-state"
+import { formatMoney } from "@/lib/storefront/format"
+import { setCartPromo } from "@/lib/storefront/state"
 import { STORE_CARD } from "../common/ui"
 import { DishRail } from "../home/section-rails"
 import {
   useStorefrontCatalog,
   useStorefrontOffers,
-} from "../queries/storefront"
+} from "@/components/storefront/queries/storefront"
 
 /** All promotions plus the combo collection. */
 export function OffersView() {

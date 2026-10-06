@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Store-7 catalog reads — React Query over the shared storefront fixtures.
+ * Storefront catalog reads — React Query over the shared storefront fixtures.
  * Copies are returned per repo convention so mutations stay visible to
  * structural sharing.
  */

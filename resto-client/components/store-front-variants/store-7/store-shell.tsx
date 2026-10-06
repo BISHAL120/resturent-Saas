@@ -24,11 +24,11 @@ import {
   setTableLabel,
   useCartCount,
   useTableContext,
-} from "./lib/storefront-state"
+} from "@/lib/storefront/state"
 import {
   useStorefrontNotifications,
   useStorefrontRestaurant,
-} from "./queries/storefront"
+} from "@/components/storefront/queries/storefront"
 
 export function StoreShell({
   tenantName,
@@ -181,7 +181,7 @@ function TableBootstrap() {
     const label = `Table ${cleaned}`
     if (currentLabel === label) return
     setTableLabel(label)
-    toast.success(`Dine-in · ${label}`, { id: "store7-table" })
+    toast.success(`Dine-in · ${label}`, { id: "storefront-table" })
   }, [tableParam, currentLabel])
 
   return null

@@ -11,7 +11,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 
-import { useStorefrontRestaurant } from "../queries/storefront"
+import { useStorefrontRestaurant } from "@/components/storefront/queries/storefront"
 
 /** Restaurant info — hours, location, contact and social links. */
 export function InfoSheet({

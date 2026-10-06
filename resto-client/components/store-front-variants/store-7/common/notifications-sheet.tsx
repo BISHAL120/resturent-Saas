@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 
-import { notificationReadStore } from "../lib/storefront-state"
-import { useStorefrontNotifications } from "../queries/storefront"
+import { notificationReadStore } from "@/lib/storefront/state"
+import { useStorefrontNotifications } from "@/components/storefront/queries/storefront"
 
 const KIND_ICON = {
   order: ReceiptText,

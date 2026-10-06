@@ -8,13 +8,13 @@ import type { StorefrontOrder } from "@/lib/mock-data/storefront"
 import { cn } from "@/lib/utils"
 
 import { STORE_CARD } from "../common/ui"
-import { formatMoney } from "../lib/format"
+import { formatMoney } from "@/lib/storefront/format"
 import {
   isOrderActive,
   stageAt,
   stageLabel,
   type LiveStage,
-} from "../lib/order-status"
+} from "@/lib/storefront/order-status"
 
 const MODE_LABEL: Record<StorefrontOrder["mode"], string> = {
   dine_in: "Dine-in",

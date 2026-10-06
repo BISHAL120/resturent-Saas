@@ -7,8 +7,8 @@ import type { StorefrontMenuItem } from "@/lib/mock-data/storefront"
 import { cn } from "@/lib/utils"
 
 import { DietMark, RatingChip } from "../common/ui"
-import { formatMoney } from "../lib/format"
-import { MAX_LINE_QUANTITY } from "../lib/pricing"
+import { formatMoney } from "@/lib/storefront/format"
+import { MAX_LINE_QUANTITY } from "@/lib/storefront/pricing"
 
 export type CustomizerValue = {
   variantId?: string

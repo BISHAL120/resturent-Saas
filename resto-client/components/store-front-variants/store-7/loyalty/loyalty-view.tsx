@@ -8,14 +8,14 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 import { STORE_CARD } from "../common/ui"
-import { canRedeem, stampsRemaining } from "../lib/loyalty"
-import { redeemReward } from "../lib/loyalty"
+import { canRedeem, stampsRemaining } from "@/lib/storefront/loyalty"
+import { redeemReward } from "@/lib/storefront/loyalty"
 import {
   redeemLoyaltyReward,
   useLoyalty,
   useLocale,
-} from "../lib/storefront-state"
-import { useStorefrontRewards } from "../queries/storefront"
+} from "@/lib/storefront/state"
+import { useStorefrontRewards } from "@/components/storefront/queries/storefront"
 
 /** Digital loyalty card — stamps, rewards and redemption. */
 export function LoyaltyView() {

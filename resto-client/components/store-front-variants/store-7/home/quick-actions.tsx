@@ -12,8 +12,8 @@ import {
   Wifi,
 } from "lucide-react"
 
-import { useStorefrontRestaurant } from "../queries/storefront"
-import { useLocale } from "../lib/storefront-state"
+import { useStorefrontRestaurant } from "@/components/storefront/queries/storefront"
+import { useLocale } from "@/lib/storefront/state"
 import { InfoSheet } from "../common/info-sheet"
 import { WifiSheet } from "../common/wifi-sheet"
 

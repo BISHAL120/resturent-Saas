@@ -26,7 +26,7 @@ import {
 import { cn } from "@/lib/utils"
 
 import { InitialAvatar, STORE_CARD } from "../common/ui"
-import { LOCALE_LABELS, type Locale } from "../lib/locales"
+import { LOCALE_LABELS, type Locale } from "@/lib/storefront/locales"
 import {
   favoritesStore,
   guestStore,
@@ -35,8 +35,12 @@ import {
   useGuest,
   useLocale,
   useLoyalty,
-} from "../lib/storefront-state"
-import { useStorefrontOrders } from "../queries/orders"
+} from "@/lib/storefront/state"
+import {
+  LEGACY_STOREFRONT_PREFIX,
+  STOREFRONT_STORAGE_PREFIX,
+} from "@/lib/storefront/storage"
+import { useStorefrontOrders } from "@/components/storefront/queries/orders"
 
 const LINKS = [
   { href: "/store-7/orders", label: "My orders", icon: ReceiptText },
@@ -61,8 +65,10 @@ export function ProfileView() {
 
   function resetDemoData() {
     try {
-      const keys = Object.keys(window.localStorage).filter((key) =>
-        key.startsWith("store7-")
+      const keys = Object.keys(window.localStorage).filter(
+        (key) =>
+          key.startsWith(STOREFRONT_STORAGE_PREFIX) ||
+          key.startsWith(LEGACY_STOREFRONT_PREFIX)
       )
       for (const key of keys) window.localStorage.removeItem(key)
       guestStore.set({ visitorId: "", name: "", phone: "", email: "" })

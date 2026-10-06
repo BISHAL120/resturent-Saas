@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 
-import { useRateStorefrontOrder } from "../queries/orders"
-import { useAddStorefrontReview } from "../queries/storefront"
+import { useRateStorefrontOrder } from "@/components/storefront/queries/orders"
+import { useAddStorefrontReview } from "@/components/storefront/queries/storefront"
 
 /** Write-a-review dialog — enabled for completed orders. */
 export function ReviewDialog({

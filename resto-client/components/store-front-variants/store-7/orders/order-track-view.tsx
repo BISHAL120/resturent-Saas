@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 import { STORE_CARD } from "../common/ui"
-import { formatMoney } from "../lib/format"
+import { formatMoney } from "@/lib/storefront/format"
 import {
   etaLabelFor,
   isOrderActive,
@@ -19,9 +19,9 @@ import {
   stageHint,
   stageIndexAt,
   stageLabel,
-} from "../lib/order-status"
-import { useNow } from "../lib/use-now"
-import { useStorefrontOrder } from "../queries/orders"
+} from "@/lib/storefront/order-status"
+import { useNow } from "@/lib/storefront/use-now"
+import { useStorefrontOrder } from "@/components/storefront/queries/orders"
 import { ReviewDialog } from "../reviews/review-dialog"
 import { TotalsBreakdown } from "../cart/totals-breakdown"
 import { OrderStagePill } from "./order-card"

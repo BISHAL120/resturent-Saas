@@ -16,14 +16,14 @@ import {
   type CustomizerValue,
 } from "../dish/dish-customizer"
 import { DishRail } from "../home/section-rails"
-import { formatMoney } from "../lib/format"
-import { unitPriceFor } from "../lib/pricing"
+import { formatMoney } from "@/lib/storefront/format"
+import { unitPriceFor } from "@/lib/storefront/pricing"
 import {
   addItemToCart,
   toggleFavorite,
   useFavorites,
-} from "../lib/storefront-state"
-import { useStorefrontCatalog, useStorefrontItem } from "../queries/storefront"
+} from "@/lib/storefront/state"
+import { useStorefrontCatalog, useStorefrontItem } from "@/components/storefront/queries/storefront"
 import { ReviewsSection } from "../reviews/reviews-section"
 
 /** Full dish page — hero, customizer, reviews and related dishes. */

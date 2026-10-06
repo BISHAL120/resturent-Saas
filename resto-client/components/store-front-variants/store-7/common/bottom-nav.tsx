@@ -13,10 +13,10 @@ import {
 
 import { cn } from "@/lib/utils"
 
-import { isOrderActive } from "../lib/order-status"
-import { syncLoyaltyWithOrders, useLocale } from "../lib/storefront-state"
-import { useNow } from "../lib/use-now"
-import { useStorefrontOrders } from "../queries/orders"
+import { isOrderActive } from "@/lib/storefront/order-status"
+import { syncLoyaltyWithOrders, useLocale } from "@/lib/storefront/state"
+import { useNow } from "@/lib/storefront/use-now"
+import { useStorefrontOrders } from "@/components/storefront/queries/orders"
 
 const TABS = [
   { href: "/store-7", key: "nav.home", icon: House, match: ["/store-7"] },

@@ -37,7 +37,7 @@ import {
   useCartCount,
   useTableContext,
   setTableLabel,
-} from "../lib/storefront-state"
+} from "@/lib/storefront/state"
 
 type CallOption = {
   id: string

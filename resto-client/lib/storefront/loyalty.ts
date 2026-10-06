@@ -1,5 +1,5 @@
 /**
- * Store-7 loyalty — pure stamp-card rules.
+ * Shared storefront loyalty — pure stamp-card rules.
  *
  * Demo model: one stamp per completed visit (QR dine-in or a completed
  * order). Rewards unlock at the target and redeem by spending stamps.
@@ -52,7 +52,7 @@ export function redeemReward(
   }
 }
 
-/** Mark a completed visit (called when an order reaches "completed"). */
+/** Mark a completed visit (called when a reserved order reaches completed). */
 export function completeVisit(
   account: StorefrontLoyaltyAccount
 ): StorefrontLoyaltyAccount {
@@ -61,12 +61,25 @@ export function completeVisit(
     visitsCompleted: account.visitsCompleted + 1,
     lifetimeVisits: account.lifetimeVisits + 1,
     pendingVisit: false,
+    reservedOrderId: null,
   }
 }
 
-/** Reserve a visit when an order is placed; it completes with the order. */
+/**
+ * Reserve a visit when an order is placed. Only that order's completion
+ * (or cancellation) may resolve the reservation — placing and abandoning
+ * an order must not earn a stamp.
+ */
 export function reserveVisit(
+  account: StorefrontLoyaltyAccount,
+  orderId: string
+): StorefrontLoyaltyAccount {
+  return { ...account, pendingVisit: true, reservedOrderId: orderId }
+}
+
+/** Release a reservation whose order was cancelled / never completed. */
+export function releaseVisit(
   account: StorefrontLoyaltyAccount
 ): StorefrontLoyaltyAccount {
-  return { ...account, pendingVisit: true }
+  return { ...account, pendingVisit: false, reservedOrderId: null }
 }

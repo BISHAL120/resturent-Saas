@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog"
 
 import { QrDialog } from "../common/qr-dialog"
-import { useStorefrontRestaurant } from "../queries/storefront"
+import { useStorefrontRestaurant } from "@/components/storefront/queries/storefront"
 
 const LINKS = [
   { href: "/store-7/menu", label: "Menu" },

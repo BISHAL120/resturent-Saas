@@ -14,9 +14,9 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import type { StorefrontMenuItem } from "@/lib/mock-data/storefront"
 
 import { DishThumb } from "../common/ui"
-import { formatMoney } from "../lib/format"
-import { addItemToCart } from "../lib/storefront-state"
-import { unitPriceFor } from "../lib/pricing"
+import { formatMoney } from "@/lib/storefront/format"
+import { addItemToCart } from "@/lib/storefront/state"
+import { unitPriceFor } from "@/lib/storefront/pricing"
 import {
   defaultCustomizerValue,
   DishCustomizer,

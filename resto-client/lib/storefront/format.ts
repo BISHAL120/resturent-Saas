@@ -1,4 +1,4 @@
-/** Money and time formatting for the store-7 storefront (BDT demo). */
+/** Money and time formatting for the shared storefront core (BDT demo). */
 
 const TAKA = "৳"
 

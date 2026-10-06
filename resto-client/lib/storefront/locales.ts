@@ -1,5 +1,5 @@
 /**
- * Store-7 chrome strings — a deliberately tiny two-locale dictionary.
+ * Storefront chrome strings — a deliberately tiny two-locale dictionary.
  * Content (dish names, descriptions) stays English for now; this only
  * demonstrates the language switcher without a full i18n layer.
  */

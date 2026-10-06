@@ -7,8 +7,8 @@ import { DishRow } from "../menu/dish-row"
 import {
   searchStorefrontItems,
   useStorefrontCatalog,
-} from "../queries/storefront"
-import { recentsStore, pushRecentSearch } from "../lib/storefront-state"
+} from "@/components/storefront/queries/storefront"
+import { recentsStore, pushRecentSearch } from "@/lib/storefront/state"
 import { SkeletonBlock } from "../common/ui"
 
 /** Menu search with recent-term history. */

@@ -7,8 +7,8 @@ import { Bike, ShoppingBag, Star, UtensilsCrossed } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-import { useTableContext } from "../lib/storefront-state"
-import { useStorefrontRestaurant } from "../queries/storefront"
+import { useTableContext } from "@/lib/storefront/state"
+import { useStorefrontRestaurant } from "@/components/storefront/queries/storefront"
 
 /** Restaurant hero — cover, floating logo, status, service options. */
 export function Hero({ tenantName }: { tenantName: string }) {

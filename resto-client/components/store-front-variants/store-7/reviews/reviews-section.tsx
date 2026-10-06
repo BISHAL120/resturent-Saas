@@ -7,10 +7,10 @@ import { Star } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 import { InitialAvatar } from "../common/ui"
-import { stageAt } from "../lib/order-status"
-import { useNow } from "../lib/use-now"
-import { useStorefrontOrders } from "../queries/orders"
-import { useStorefrontReviews } from "../queries/storefront"
+import { stageAt } from "@/lib/storefront/order-status"
+import { useNow } from "@/lib/storefront/use-now"
+import { useStorefrontOrders } from "@/components/storefront/queries/orders"
+import { useStorefrontReviews } from "@/components/storefront/queries/storefront"
 import { ReviewDialog } from "./review-dialog"
 
 /** Rating summary + review list, optionally scoped to one dish. */

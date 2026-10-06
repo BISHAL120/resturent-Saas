@@ -8,7 +8,7 @@ import type { StorefrontAddress } from "@/lib/mock-data/storefront"
 import { cn } from "@/lib/utils"
 
 import { STORE_CARD } from "../common/ui"
-import { removeAddress, useAddresses } from "../lib/storefront-state"
+import { removeAddress, useAddresses } from "@/lib/storefront/state"
 import { AddressSheet } from "../checkout/address-sheet"
 
 /** Manage saved delivery addresses. */

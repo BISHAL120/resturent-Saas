@@ -1,5 +1,5 @@
 /**
- * Store-7 order tracking — pure status simulation.
+ * Shared storefront order tracking — pure status simulation.
  *
  * Demo-only: the compressed timeline makes tracking visibly advance in a
  * couple of minutes. Real deployments derive the stage from server order
