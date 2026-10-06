@@ -23,7 +23,14 @@ export default async function TenantHomePage({
             href="/store-7"
             className="hover:underline opacity-90 hover:opacity-100"
           >
-            Storefront preview (/store-7)
+            Store-7 preview
+          </Link>
+          <span className="opacity-50">|</span>
+          <Link
+            href="/store-8"
+            className="hover:underline opacity-90 hover:opacity-100"
+          >
+            Store-8 preview
           </Link>
           <span className="opacity-50">|</span>
           <Link
