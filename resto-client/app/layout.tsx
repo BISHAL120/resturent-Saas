@@ -15,7 +15,9 @@ export const metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  // Pinch zoom stays available (WCAG 1.4.4) — customer menus are read on
+  // phones and guests must be able to zoom.
+  maximumScale: 5,
 }
 
 export default function RootLayout({

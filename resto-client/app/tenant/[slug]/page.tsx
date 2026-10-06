@@ -20,6 +20,13 @@ export default async function TenantHomePage({
         </div>
         <div className="flex items-center gap-3 font-medium">
           <Link
+            href="/store-7"
+            className="hover:underline opacity-90 hover:opacity-100"
+          >
+            Storefront preview (/store-7)
+          </Link>
+          <span className="opacity-50">|</span>
+          <Link
             href="/signup"
             className="hover:underline opacity-90 hover:opacity-100"
           >

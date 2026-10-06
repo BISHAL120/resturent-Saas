@@ -1,0 +1,14 @@
+import { HomeView } from "@/components/store-front-variants/store-7/home/home-view"
+import { getTenantBySlug } from "@/lib/tenant/server"
+
+export const dynamic = "force-dynamic"
+
+export default async function StoreSevenHomePage({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  const tenant = await getTenantBySlug(slug.toLowerCase())
+  return <HomeView tenantName={tenant?.name ?? "Storefront"} />
+}

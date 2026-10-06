@@ -19,12 +19,18 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query"
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
+import { usePathname } from "next/navigation"
 import { Toaster } from "sonner"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { TooltipProvider } from "@/components/ui/tooltip"
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  // The query devtools button sits bottom-left in dev; keep it off the
+  // customer storefront so it can't overlap the mobile bottom navigation.
+  const isCustomerStorefront = pathname?.startsWith("/store-7") ?? false
+
   const [client] = React.useState(
     () =>
       new QueryClient({
@@ -60,7 +66,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           />
         </TooltipProvider>
       </ThemeProvider>
-      {process.env.NODE_ENV === "development" && (
+      {process.env.NODE_ENV === "development" && !isCustomerStorefront && (
         <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
       )}
     </QueryClientProvider>
