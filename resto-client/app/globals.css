@@ -163,6 +163,42 @@
   --waiter-divider: #2c2c2e;
 }
 
+/* ────────────────────────────────────────────────────────────────────────
+   Store-7 scope — customer storefront (Swiggy-inspired orange).
+   Applied inside components/store-front-variants/store-7 (the shell AND
+   every portaled sheet/dialog) so staff dashboards keep the mint palette.
+   ──────────────────────────────────────────────────────────────────────── */
+.store-scope {
+  --primary: #fc8019;
+  --primary-foreground: #ffffff;
+  --ring: #fc8019;
+  --success: #48c479;
+  --warning: #db7c38;
+  --destructive: #e84a4a;
+  --accent: #fff1e6;
+  --accent-foreground: #7a3a0e;
+  --store-canvas: #f6f6f7;
+  --store-ink: #02060c;
+  --store-muted: #696b79;
+  --store-surface: #f1f1f3;
+  --store-divider: #e7e7eb;
+  --store-green: #48c479;
+  --store-red: #e84a4a;
+}
+
+.dark .store-scope {
+  --primary: #fc8019;
+  --primary-foreground: #ffffff;
+  --ring: #fc8019;
+  --accent: #3a2a1c;
+  --accent-foreground: #fc8019;
+  --store-canvas: #121214;
+  --store-ink: #f2f2f3;
+  --store-muted: #a2a3ab;
+  --store-surface: #1e1e21;
+  --store-divider: #2c2c2f;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
