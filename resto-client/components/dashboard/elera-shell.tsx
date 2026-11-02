@@ -14,7 +14,15 @@
  * via inline style. This file uses those tokens (--background, --card,
  * --primary, --accent-*, etc.) but visually dominates them.
  */
+"use client"
+
 import * as React from "react"
+
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 
 import { cn } from "@/lib/utils"
 
@@ -41,6 +49,7 @@ export function EleraShell({
   searchPlaceholder,
   topRightSlot,
   showPreviewBadge = false,
+  collapsibleSidebar = false,
   onNavigate,
   children,
 }: {
@@ -54,6 +63,8 @@ export function EleraShell({
   topRightSlot?: React.ReactNode
   /** When false (default in production), the demo badge is hidden. */
   showPreviewBadge?: boolean
+  /** Below-lg the sidebar collapses into a drawer (mobile/tablet support). */
+  collapsibleSidebar?: boolean
   /** Optional click handler — production passes a router push. */
   onNavigate?: (label: string, href?: string) => void
   children: React.ReactNode
@@ -61,7 +72,12 @@ export function EleraShell({
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       {/* ── SIDEBAR ────────────────────────────────────────────────── */}
-      <aside className="w-[220px] shrink-0 flex flex-col bg-card border-r border-border">
+      <aside
+        className={cn(
+          "w-[220px] shrink-0 flex-col bg-card border-r border-border",
+          collapsibleSidebar ? "hidden lg:flex" : "flex",
+        )}
+      >
         {/* Brand */}
         <div className="px-5 py-5 flex items-center gap-2.5">
           <div className="size-7 rounded-lg bg-primary grid place-items-center">
@@ -170,6 +186,9 @@ export function EleraShell({
         {/* Top bar */}
         <header className="h-16 px-8 flex items-center justify-between bg-background">
           <div className="flex items-center gap-3">
+            {collapsibleSidebar && (
+              <MobileNavTrigger brand={brand} nav={nav} onNavigate={onNavigate} />
+            )}
             {pageTitle && (
               <h1 className="text-[19px] font-semibold tracking-tight">
                 {pageTitle}
@@ -243,6 +262,91 @@ export function EleraShell({
         </div>
       )}
     </div>
+  )
+}
+
+/** Below-lg navigation drawer for collapsible shells (manager, tablet use). */
+function MobileNavTrigger({
+  brand,
+  nav,
+  onNavigate,
+}: {
+  brand: string
+  nav: NavItem[]
+  onNavigate?: (label: string, href?: string) => void
+}) {
+  const [open, setOpen] = React.useState(false)
+
+  const groups = React.useMemo(() => {
+    const out: { section?: string; items: NavItem[] }[] = []
+    nav.forEach((item) => {
+      const last = out[out.length - 1]
+      if (!last || last.section !== item.section) {
+        out.push({ section: item.section, items: [item] })
+      } else {
+        last.items.push(item)
+      }
+    })
+    return out
+  }, [nav])
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <button
+          type="button"
+          aria-label="Open navigation"
+          className="lg:hidden grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground"
+        >
+          <svg
+            viewBox="0 0 16 16"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            aria-hidden
+          >
+            <path d="M2 4h12M2 8h12M2 12h12" strokeLinecap="round" />
+          </svg>
+        </button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-[260px] p-0">
+        <div className="px-5 py-5 text-[16px] font-semibold tracking-tight">
+          {brand}
+        </div>
+        <nav className="overflow-y-auto px-3 pb-6">
+          {groups.map((group, index) => (
+            <div key={group.section ?? `_g${index}`} className="mb-4">
+              {group.section && (
+                <div className="mb-1.5 px-2 text-[11px] font-medium text-muted-foreground">
+                  {group.section}
+                </div>
+              )}
+              <div className="space-y-0.5">
+                {group.items.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => {
+                      setOpen(false)
+                      onNavigate?.(item.label, item.href)
+                    }}
+                    className={cn(
+                      "w-full rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors",
+                      item.active
+                        ? "bg-primary font-medium text-primary-foreground"
+                        : "text-foreground hover:bg-muted",
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+      </SheetContent>
+    </Sheet>
   )
 }
 

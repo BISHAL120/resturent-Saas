@@ -108,6 +108,8 @@ export type OrderDetail = Omit<OrderListItem, "items"> & {
     lineTotal: number
     notes: string | null
     station: string | null
+    /** Per-dish kitchen state from the shared ticket mock. */
+    status?: string | null
     modifiers: Array<{ name: string; priceDelta: number }>
   }>
   payments: Array<{

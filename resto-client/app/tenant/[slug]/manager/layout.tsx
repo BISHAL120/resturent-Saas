@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { isSubscriptionActive } from "@/lib/plans"
 import { hasRole, Role } from "@/lib/rbac"
 import { getTenantBySlug } from "@/lib/tenant/server"
-import { RoleDashboardShell } from "@/components/dashboard/role-dashboard-shell"
+import { ManagerShell } from "@/components/manager/manager-shell"
 
 export default async function ManagerLayout({
   children,
@@ -43,10 +43,8 @@ export default async function ManagerLayout({
   }
 
   return (
-    <RoleDashboardShell
-      currentRole="Manager"
+    <ManagerShell
       tenantName={tenant.name}
-      tenantSlug={tenant.slug}
       user={{
         name: session.user.name ?? "",
         email: session.user.email ?? "",
@@ -54,6 +52,6 @@ export default async function ManagerLayout({
       userRoles={member.roles}
     >
       {children}
-    </RoleDashboardShell>
+    </ManagerShell>
   )
 }

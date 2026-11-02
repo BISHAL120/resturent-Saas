@@ -2,7 +2,20 @@
 
 - Prefers off-white / tinted near-white page backgrounds over pure white for content surfaces (e.g. #f5f5f5-ish shades, subtle color-tinted near-white like oklch ~0.968). Explicitly rejects "pure white" canvases. Confidence: 0.6
 - Likes elevated panels with soft "floating" drop shadows (subtle lift + wider ambient blur) to visually separate surfaces like sidebars. Confidence: 0.4
-- Uses Mobbin (via MCP) as a source of design inspiration when building new UI screens. Confidence: 0.5
+- Uses Mobbin (via MCP) as a source of design inspiration when building new UI screens (explicitly directs "use mobbin mcp for design inspiration"). Confidence: 0.6
 - When requesting new UI, wants it closely modeled on a specific real-world consumer app's UI/UX (e.g. "design the dashboard similar to the Swiggy app") — grounded in that app's actual design language and interaction patterns, not an invented look. Confidence: 0.55
 - Comfortable scoping a visual reskin to just the target area (e.g. a waiter-only orange theme via scoped tokens) while leaving the rest of the app's existing theme intact, rather than recoloring the whole app. Confidence: 0.4
 - Expects dialogs/popovers/sheets to be positioned correctly (centered/floating with even margins on larger viewports, full-width bottom sheet on small ones) — not pinned to a screen edge — and flags positioning bugs across both mobile and tablet. Confidence: 0.45
+- Prefers a "modern and clean" visual aesthetic for new UI (explicitly requested). Confidence: 0.5
+- Prefers mobile-first layouts for customer-facing UI — designs for the small screen first (target ~390px / 375–430px range, mobile web-app patterns), progressively enhanced for tablet (~24px padding) and desktop (max-width ~1280px, ~32px padding), and never published as "a desktop site compressed into a phone". Confidence: 0.6
+- Wants navigation deliberately minimal — "don't create too many navigation items"; most functionality should be reachable directly from the primary screen rather than spread across many routes. Confidence: 0.5
+- Likes combining many capabilities into one cohesive consumer "super-app"-style experience (ordering, dine-in/takeaway/delivery, loyalty, restaurant info), modeled on apps like Foodpanda / Uber Eats. Confidence: 0.45
+- For multi-tenant SaaS UI, wants the platform to control ~90% of the design system and let each tenant customize only limited brand attributes (logo, cover image, primary color, content/images) — explicitly warns against letting tenants configure every component color, as that destroys design consistency. Confidence: 0.7
+- Do not hardcode the brand color; the main brand/accent color must be tenant-configurable via CSS variables (e.g. --primary), and the "restaurant branding should feel prominent without overwhelming the UI" — brand color reserved for primary buttons, active nav, discount labels, selected states, loyalty progress, links. Confidence: 0.6
+- Prefers bottom sheets over center modals for mobile interactions (Wi-Fi, filters, options, call-waiter, address, promo, login, share), with desktop optionally converting them to dialogs. Confidence: 0.55
+- Prefers skeleton loaders shaped exactly like the content being loaded over full-page spinners for loading states. Confidence: 0.5
+- Wants one icon library used consistently across the whole UI (e.g. Lucide, stroke-width ~1.8–2), not mixing icon sets (FontAwesome / Material / Heroicons) in the same interface. Confidence: 0.5
+- Prefers subtle, minimal styling — minimal/soft borders, very soft shadows, limited color usage, generous whitespace (whitespace instead of divider lines), and large touch targets (minimum ~44x44px, preferred 48px). Confidence: 0.55
+- Prefers brief, subtle animations (roughly 150–250ms, gentle tap feedback like scale ~0.98, bottom sheets sliding up) and respecting prefers-reduced-motion — avoids flashy, bouncy, or continuous motion. Confidence: 0.5
+- Prefers a single primary font family for an app (e.g. Inter or Geist) and avoiding excessive/heavy bold weights (800/900) — thinks in a clear type hierarchy (400 body, 500 labels, 600 important UI, 700 headings). Confidence: 0.45
+- Cares about customer privacy in social-proof features — anonymize them (e.g. "Ordered 3 min ago") rather than exposing customer identity ("John ordered…") unless there is explicit permission. Confidence: 0.45

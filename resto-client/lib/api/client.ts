@@ -273,4 +273,10 @@ export const qkeys = {
     detail: (id: string) =>
       [...qkeys.all, "organizations", "detail", id] as const,
   },
+  manager: {
+    events: (filter?: Record<string, unknown>) =>
+      [...qkeys.all, "manager", "events", filter ?? {}] as const,
+    operations: () => [...qkeys.all, "manager", "operations"] as const,
+    floor: () => [...qkeys.all, "manager", "floor"] as const,
+  },
 }
