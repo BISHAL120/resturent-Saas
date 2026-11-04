@@ -6,6 +6,9 @@
 
 export const TRIAL_DAYS = 14
 
+/** Maximum number of organizations a single account may belong to. */
+export const ORGANIZATION_LIMIT = 50
+
 export type PlanId = "Starter" | "Growth" | "Pro"
 
 export type Plan = {

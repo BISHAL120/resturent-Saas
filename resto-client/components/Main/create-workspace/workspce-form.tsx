@@ -20,6 +20,7 @@ import {
   FieldSet,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { authClient } from "@/lib/auth-client"
 import { PLANS } from "@/lib/plans"
 import {
   ROOT_DOMAIN,
@@ -59,6 +60,44 @@ const workspaceFormSchema = z.object({
 
 type WorkspaceFormValues = z.infer<typeof workspaceFormSchema>
 
+type WorkspaceApiResponse =
+  | {
+      success: true
+      data: {
+        workspace: {
+          id: string
+          name: string
+          slug: string
+          workspaceUrl: string
+          loginUrl: string
+          trialEndsAt: string | null
+        }
+        oneTimeToken: string | null
+      }
+    }
+  | {
+      success: false
+      error: {
+        code: string
+        message: string
+        details?: { fields?: Record<string, string> }
+      }
+    }
+
+const SERVER_FIELD_MAP: Record<string, keyof WorkspaceFormValues> = {
+  name: "workspaceName",
+  workspaceName: "workspaceName",
+  slug: "slug",
+  plan: "plan",
+  email: "email",
+  password: "password",
+  userName: "name",
+}
+
+function redirectTo(url: string) {
+  window.location.replace(url)
+}
+
 const DEFAULT_VALUES: WorkspaceFormValues = {
   workspaceName: "",
   slug: "",
@@ -70,6 +109,7 @@ const DEFAULT_VALUES: WorkspaceFormValues = {
 
 export function WorkspaceForm() {
   const [showPassword, setShowPassword] = React.useState(false)
+  const [submitError, setSubmitError] = React.useState<string | null>(null)
   const slugManuallyEdited = React.useRef(false)
 
   const form = useForm<WorkspaceFormValues>({
@@ -81,12 +121,74 @@ export function WorkspaceForm() {
   const slug = useWatch({ control: form.control, name: "slug" })
   const slugCheck: SlugCheck | null = slug ? validateSlug(slug) : null
 
-  function onSubmit(values: WorkspaceFormValues) {
-    // TODO: replace with the workspace creation request.
-    console.log("Workspace form submitted:", {
-      ...values,
-      password: "[redacted]",
-    })
+  async function onSubmit(values: WorkspaceFormValues) {
+    setSubmitError(null)
+
+    let response: Response
+    try {
+      response = await fetch("/api/workspaces", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: values.workspaceName,
+          slug: values.slug,
+          plan: values.plan,
+          userName: values.name,
+          email: values.email,
+          password: values.password,
+        }),
+      })
+    } catch {
+      setSubmitError("Network error. Check your connection and try again.")
+      return
+    }
+
+    const payload = (await response
+      .json()
+      .catch(() => null)) as WorkspaceApiResponse | null
+
+    if (!response.ok || !payload || payload.success !== true) {
+      if (payload && payload.success === false) {
+        const fields = payload.error.details?.fields
+        if (fields) {
+          for (const [field, message] of Object.entries(fields)) {
+            const target = SERVER_FIELD_MAP[field]
+            if (target) {
+              form.setError(target, { type: "server", message })
+            }
+          }
+        }
+        setSubmitError(payload.error.message)
+      } else {
+        setSubmitError("Workspace creation failed. Please try again.")
+      }
+      return
+    }
+
+    const loginUrl = payload.data.workspace.loginUrl || "/login"
+    let target = loginUrl
+
+    if (payload.data.oneTimeToken) {
+      target += `${target.includes("?") ? "&" : "?"}ott=${encodeURIComponent(
+        payload.data.oneTimeToken
+      )}`
+    } else {
+      // The route may have created a fresh apex session. Try to mint a
+      // handoff token before falling back to the tenant login page.
+      try {
+        const token = await authClient.oneTimeToken.generate()
+        if (token?.data?.token) {
+          target += `${target.includes("?") ? "&" : "?"}ott=${encodeURIComponent(
+            token.data.token
+          )}`
+        }
+      } catch {
+        // Fall back to the login page.
+      }
+    }
+
+    redirectTo(target)
   }
 
   return (
@@ -323,6 +425,15 @@ export function WorkspaceForm() {
           </FieldGroup>
         </section>
 
+        {submitError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          >
+            {submitError}
+          </div>
+        )}
+
         <Button
           type="submit"
           className="w-full rounded-xl"
@@ -335,7 +446,7 @@ export function WorkspaceForm() {
         </Button>
 
         <p className="text-center text-[11px] text-muted-foreground">
-          For now, submitting logs the form values to the browser console.
+          You will be redirected to your workspace login after creation.
         </p>
       </form>
 

@@ -18,6 +18,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma"
 import { nextCookies } from "better-auth/next-js"
 import { oneTimeToken, organization } from "better-auth/plugins"
 
+import { ORGANIZATION_LIMIT } from "@/lib/plans"
 import { prisma } from "@/lib/prisma"
 import { ROOT_DOMAIN } from "@/lib/tenant/domain"
 
@@ -70,7 +71,7 @@ export const auth = betterAuth({
       allowUserToCreateOrganization: false,
 
       // Membership defaults.
-      organizationLimit: 50,
+      organizationLimit: ORGANIZATION_LIMIT,
       membershipLimit: 200,
       creatorRole: "owner",
 
@@ -129,7 +130,7 @@ export const auth = betterAuth({
         // Members created through Better Auth (invite acceptance, direct
         // add) must be active, or the role layouts lock them out even after
         // an Admin assigns app roles. App roles themselves are assigned in
-        // the roles admin (see app/tenant/[slug]/admin/roles/actions.ts).
+        // roles admin (see modules/identity and PATCH /api/v1/admin/members).
         afterAddMember: async ({ member }) => {
           await prisma.member.update({
             where: { id: member.id },

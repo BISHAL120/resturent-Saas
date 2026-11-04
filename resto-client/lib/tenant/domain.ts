@@ -126,3 +126,33 @@ export function isAllowedOrigin(origin: string | null | undefined): boolean {
     /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)
   )
 }
+
+/**
+ * Strict origin check for the apex-only workspace creation route.
+ *
+ * A missing Origin and tenant subdomains are rejected. This keeps a
+ * compromised tenant origin from driving a state-changing request with an
+ * apex session cookie.
+ */
+export function isApexOrigin(origin: string | null | undefined): boolean {
+  if (!origin) return false
+
+  let candidate: URL
+  try {
+    candidate = new URL(origin)
+  } catch {
+    return false
+  }
+
+  if (process.env.NODE_ENV !== "production") {
+    return /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(
+      candidate.origin,
+    )
+  }
+
+  const apex = new URL(apexUrl("/"))
+  return (
+    candidate.protocol === apex.protocol &&
+    (candidate.host === apex.host || candidate.host === `www.${apex.host}`)
+  )
+}
