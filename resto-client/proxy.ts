@@ -23,6 +23,28 @@ const STATIC_FILE_PATTERN =
   /\.(?:avif|bmp|css|csv|gif|ico|jpe?g|js|json|map|mjs|mp3|mp4|otf|pdf|png|svg|txt|webm|webp|woff2?|xml|zip)$/i
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const nonce = crypto.randomUUID()
+  const isDev = process.env.NODE_ENV === "development"
+  const csp = [
+    "default-src 'self'",
+    "script-src 'self' 'nonce-" + nonce + "' 'strict-dynamic'" +
+      (isDev ? " 'unsafe-eval'" : ""),
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://images.unsplash.com",
+    "font-src 'self' data:",
+    "connect-src 'self'" + (isDev ? " ws: wss:" : ""),
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  ].join("; ")
+
+  const finish = (response: NextResponse) => {
+    response.headers.set("Content-Security-Policy", csp)
+    return response
+  }
+
   const { pathname } = request.nextUrl
   const host = request.headers.get("host")
   const tenantSlug = tenantSlugFromHost(host)
@@ -31,6 +53,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // tenant header is rebuilt from the Host on every request so a
   // client-supplied copy can never survive.
   const requestHeaders = new Headers(request.headers)
+  requestHeaders.set("x-nonce", nonce)
+  requestHeaders.set("Content-Security-Policy", csp)
   if (tenantSlug) {
     requestHeaders.set(TENANT_HEADER, tenantSlug)
   } else {
@@ -40,7 +64,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // 1. Rule 1: Block direct access to /tenant/... on the main domain. Runs
   // before the static-file pass-through so dotted paths can't slip past.
   if (!tenantSlug && (pathname === "/tenant" || pathname.startsWith("/tenant/"))) {
-    return new NextResponse("Not Found", { status: 404 })
+    return finish(new NextResponse("Not Found", { status: 404 }))
   }
 
   // 2. Pass through static files, Next.js internals, and API routes directly
@@ -49,25 +73,27 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     pathname.startsWith("/api") ||
     STATIC_FILE_PATTERN.test(pathname)
   ) {
-    return NextResponse.next({ request: { headers: requestHeaders } })
+    return finish(NextResponse.next({ request: { headers: requestHeaders } }))
   }
 
   // 3. Subdomain request (e.g. acme.localhost:3000 or acme.yourapp.com)
   if (tenantSlug) {
     const rewritePath = `/tenant/${tenantSlug}${pathname === "/" ? "" : pathname}`
     const rewriteUrl = new URL(rewritePath, request.url)
-    return NextResponse.rewrite(rewriteUrl, {
-      request: { headers: requestHeaders },
-    })
+    return finish(
+      NextResponse.rewrite(rewriteUrl, {
+        request: { headers: requestHeaders },
+      }),
+    )
   }
 
   // 4. Main domain request: convenient aliases
   if (pathname === "/login") {
-    return NextResponse.redirect(new URL("/sign-in", request.url))
+    return finish(NextResponse.redirect(new URL("/sign-in", request.url)))
   }
   if (pathname === "/register" || pathname === "/signup") {
-    return NextResponse.redirect(new URL("/create-workspace", request.url))
+    return finish(NextResponse.redirect(new URL("/create-workspace", request.url)))
   }
 
-  return NextResponse.next({ request: { headers: requestHeaders } })
+  return finish(NextResponse.next({ request: { headers: requestHeaders } }))
 }

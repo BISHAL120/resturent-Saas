@@ -54,7 +54,15 @@ type Envelope<T> = OkEnvelope<T> | ErrEnvelope
 // Fetch helper
 // ────────────────────────────────────────────────────────────────────────
 
-const BASE = process.env["NEXT_PUBLIC_APP_URL"] ?? ""
+/**
+ * Browser calls must stay on the tenant host: the tenant is resolved from the
+ * origin's Host header, so an absolute apex origin would lose tenancy (and be
+ * cross-origin). Only server-side callers may use the configured base URL.
+ */
+const BASE =
+  typeof window === "undefined"
+    ? (process.env["NEXT_PUBLIC_APP_URL"] ?? "")
+    : ""
 
 type FetchInit = Omit<RequestInit, "body"> & {
   json?: unknown
