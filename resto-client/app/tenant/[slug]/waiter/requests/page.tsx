@@ -1,8 +1,7 @@
-/**
- * Waiter — guest requests queue.
- */
-import { RequestsBoard } from "@/components/waiter/requests-board"
+import { RequestsLive } from "@/components/waiter/requests-live"
+
+export const dynamic = "force-dynamic"
 
 export default function WaiterRequestsPage() {
-  return <RequestsBoard />
+  return <RequestsLive />
 }
