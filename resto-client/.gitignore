@@ -40,3 +40,14 @@ next-env.d.ts
 
 
 .playwright-mcp
+# local pnpm store used by this workspace
+.pnpm-store
+
+!.env.test.example
+# local engine cache used by Prisma in this workspace
+.cache/
+# local test postgres cluster (scripts start it in .tmp)
+.tmp/
+# playwright
+/test-results/
+/playwright-report/

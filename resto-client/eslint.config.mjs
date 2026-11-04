@@ -12,6 +12,13 @@ const eslintConfig = defineConfig([
   {
     rules: {
       "react/": "off",
+      // Style-only rule: apostrophes inside JSX text are valid content.
+      "react/no-unescaped-entities": "off",
+      // The legacy storefront/theme components hydrate client state in effects
+      // and are removed in the storefront consolidation phase. Keep these as
+      // warnings so new code does not add more of them.
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/refs": "warn",
     },
   },
   // Override default ignores of eslint-config-next.
