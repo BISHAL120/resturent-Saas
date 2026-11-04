@@ -1,7 +1,6 @@
-import { notFound } from "next/navigation"
+import { ManagerOrderDetail } from "@/components/manager/orders/order-detail-live"
 
-import { OrdersView } from "@/components/manager/orders/orders-view"
-import { mockOrders } from "@/lib/mock-data"
+export const dynamic = "force-dynamic"
 
 export default async function ManagerOrderDetailPage({
   params,
@@ -9,8 +8,5 @@ export default async function ManagerOrderDetailPage({
   params: Promise<{ orderId: string }>
 }) {
   const { orderId } = await params
-  const exists = mockOrders.some((order) => order.id === orderId)
-  if (!exists) notFound()
-
-  return <OrdersView mode="live" initialOrderId={orderId} />
+  return <ManagerOrderDetail orderId={orderId} />
 }
