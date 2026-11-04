@@ -46,7 +46,6 @@ export function EleraShell({
   themeLabel,
   pageTitle,
   pageSubtitle,
-  searchPlaceholder,
   topRightSlot,
   showPreviewBadge = false,
   collapsibleSidebar = false,
@@ -59,7 +58,6 @@ export function EleraShell({
   themeLabel?: string
   pageTitle?: string
   pageSubtitle?: string
-  searchPlaceholder?: string
   topRightSlot?: React.ReactNode
   /** When false (default in production), the demo badge is hidden. */
   showPreviewBadge?: boolean
@@ -201,29 +199,6 @@ export function EleraShell({
             )}
           </div>
           <div className="flex items-center gap-2">
-            {searchPlaceholder !== undefined && (
-              <div className="relative">
-                <input
-                  readOnly
-                  placeholder={searchPlaceholder}
-                  className="h-9 w-72 pl-9 pr-12 rounded-full bg-card border border-border text-[13px] text-foreground placeholder:text-muted-foreground outline-none"
-                />
-                <svg
-                  className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  aria-hidden
-                >
-                  <circle cx="7" cy="7" r="4.5" />
-                  <path d="m13 13-2.5-2.5" strokeLinecap="round" />
-                </svg>
-                <kbd className="absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground border border-border">
-                  ⌘K
-                </kbd>
-              </div>
-            )}
             <button
               aria-label="Apps"
               className="size-9 rounded-lg bg-card border border-border grid place-items-center text-muted-foreground hover:text-foreground"

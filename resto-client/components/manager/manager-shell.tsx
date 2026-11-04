@@ -75,7 +75,6 @@ export function ManagerShell({
       user={{ name, email }}
       pageTitle={activeLabel}
       pageSubtitle={activeOrg?.name ? `Manager · ${activeOrg.name}` : "Manager"}
-      searchPlaceholder="Search orders, tables, guests…"
       collapsibleSidebar
       topRightSlot={
         <>

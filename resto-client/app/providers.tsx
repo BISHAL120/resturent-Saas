@@ -27,7 +27,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
   // The query devtools button sits bottom-left in dev; keep it off the
   // customer storefronts (all /store-* variants) so it can't overlap the
   // mobile bottom navigation.
-  const isCustomerStorefront = pathname?.startsWith("/store-") ?? false
+  const isCustomerStorefront =
+    pathname === "/" ||
+    (pathname?.startsWith("/cart") ?? false) ||
+    (pathname?.startsWith("/checkout") ?? false) ||
+    (pathname?.startsWith("/orders") ?? false)
 
   const [client] = React.useState(
     () =>

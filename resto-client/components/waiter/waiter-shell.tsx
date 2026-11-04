@@ -7,9 +7,7 @@ import { BellRing, LayoutGrid } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-import { useNewRequestCount } from "./queries/requests"
 import { chipClasses } from "./ui"
-import { WaiterCallDialog } from "./waiter-call-dialog"
 
 const TABS = [
   { href: "/waiter", label: "Floor", icon: LayoutGrid },
@@ -28,7 +26,6 @@ const TABS = [
  */
 export function WaiterShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const newRequests = useNewRequestCount()
   const onTableWorkspace = pathname?.includes("/waiter/table/") ?? false
 
   const isActive = (href: string) =>
@@ -52,24 +49,12 @@ export function WaiterShell({ children }: { children: React.ReactNode }) {
             >
               <tab.icon className="size-4" aria-hidden />
               {tab.label}
-              {tab.href === "/waiter/requests" && newRequests > 0 && (
-                <span
-                  className={cn(
-                    "grid min-w-4 place-items-center rounded-full px-1 py-0.5 text-[10px] font-bold tabular-nums",
-                    active ? "bg-white/25 text-white" : "bg-[#fc8019] text-white",
-                  )}
-                >
-                  {newRequests}
-                </span>
-              )}
             </Link>
           )
         })}
       </nav>
 
       {children}
-
-      <WaiterCallDialog />
 
       {/* Bottom tab bar (<sm) */}
       {!onTableWorkspace && (
@@ -94,11 +79,6 @@ export function WaiterShell({ children }: { children: React.ReactNode }) {
                 >
                   <span className="relative">
                     <tab.icon className="size-5" aria-hidden />
-                    {tab.href === "/waiter/requests" && newRequests > 0 && (
-                      <span className="absolute -top-1.5 -right-2 grid min-w-4 place-items-center rounded-full bg-[#fc8019] px-1 py-0.5 text-[9px] font-bold text-white">
-                        {newRequests}
-                      </span>
-                    )}
                   </span>
                   {tab.label}
                 </Link>

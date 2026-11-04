@@ -83,7 +83,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       user={{ name, email: user?.email ?? "" }}
       pageTitle={pageTitleFromPath(pathname)}
       pageSubtitle={activeOrg?.name ? `Active tenant · ${activeOrg.name}` : undefined}
-      searchPlaceholder="Search orders, items, guests…"
       topRightSlot={
         <>
           <ThemeToggle

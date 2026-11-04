@@ -18,12 +18,6 @@ export type ManagerNavItem = {
 export const MANAGER_NAV: ManagerNavItem[] = [
   { label: "Overview", section: "Service", href: "/manager" },
   { label: "Live orders", section: "Orders", href: "/manager/orders" },
-  {
-    label: "Order history",
-    section: "Orders",
-    href: "/manager/orders/history",
-  },
-  { label: "Kitchen", section: "Kitchen", href: "/manager/kitchen" },
   { label: "Floor", section: "Floor", href: "/manager/floor" },
   {
     label: "Guest calls",
@@ -31,7 +25,6 @@ export const MANAGER_NAV: ManagerNavItem[] = [
     href: "/manager/service-requests",
   },
   { label: "Payments", section: "Payments", href: "/manager/payments" },
-  { label: "Menu monitor", section: "Menu", href: "/manager/menu" },
   {
     label: "Availability",
     section: "Menu",
