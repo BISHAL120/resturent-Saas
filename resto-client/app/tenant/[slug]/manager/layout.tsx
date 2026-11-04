@@ -1,10 +1,5 @@
-import { redirect } from "next/navigation"
-import { headers } from "next/headers"
-import { auth } from "@/lib/auth"
-import { prisma } from "@/lib/prisma"
-import { isSubscriptionActive } from "@/lib/plans"
-import { hasRole, Role } from "@/lib/rbac"
-import { getTenantBySlug } from "@/lib/tenant/server"
+import { Role } from "@/lib/rbac"
+import { requirePanel } from "@/lib/tenant/server"
 import { ManagerShell } from "@/components/manager/manager-shell"
 
 export default async function ManagerLayout({
@@ -15,41 +10,16 @@ export default async function ManagerLayout({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const session = await auth.api.getSession({ headers: await headers() })
-  if (!session?.user) {
-    redirect(`/login?next=/manager`)
-  }
-
-  const tenant = await getTenantBySlug(slug.toLowerCase())
-  if (!tenant || tenant.status !== "active") {
-    redirect("/login")
-  }
-
-  const member = await prisma.member.findUnique({
-    where: { organizationId_userId: { organizationId: tenant.id, userId: session.user.id } },
-    select: { roles: true, isActive: true },
-  })
-  if (!member || !member.isActive) {
-    redirect("/forbidden")
-  }
-
-  // Managers and Admins can access manager dashboard
-  const isAdmin = hasRole(member.roles, Role.Admin)
-  if (!isAdmin && !hasRole(member.roles, Role.Manager)) {
-    redirect("/forbidden")
-  }
-  if (!isAdmin && !isSubscriptionActive(tenant.subscription)) {
-    redirect("/subscription-inactive")
-  }
+  const ctx = await requirePanel(Role.Manager, slug)
 
   return (
     <ManagerShell
-      tenantName={tenant.name}
+      tenantName={ctx.tenant.name}
       user={{
-        name: session.user.name ?? "",
-        email: session.user.email ?? "",
+        name: ctx.session.user.name ?? "",
+        email: ctx.session.user.email ?? "",
       }}
-      userRoles={member.roles}
+      userRoles={ctx.member.roles}
     >
       {children}
     </ManagerShell>

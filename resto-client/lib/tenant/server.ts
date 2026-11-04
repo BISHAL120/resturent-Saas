@@ -16,7 +16,13 @@ import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { isSubscriptionActive, pickCurrentSubscription } from "@/lib/plans"
 import { prisma } from "@/lib/prisma"
-import { hasRole, type RoleName } from "@/lib/rbac"
+import {
+  dashboardPathFor,
+  hasRole,
+  homePathFor,
+  normalizeRoles,
+  type RoleName,
+} from "@/lib/rbac"
 import { TENANT_HEADER, tenantSlugFromHost } from "@/lib/tenant/domain"
 
 /**
@@ -86,6 +92,25 @@ export type TenantContext = {
   member: { id: string; roles: string[]; role: string }
 }
 
+type MemberRecord = {
+  id: string
+  roles: string[]
+  role: string
+  isActive: boolean
+}
+
+async function findActiveMember(
+  organizationId: string,
+  userId: string,
+): Promise<MemberRecord | null> {
+  const member = await prisma.member.findUnique({
+    where: { organizationId_userId: { organizationId, userId } },
+    select: { id: true, roles: true, role: true, isActive: true },
+  })
+  if (!member || !member.isActive) return null
+  return member
+}
+
 /**
  * Resolve session + tenant + membership for the current request, or
  * redirect: no tenant → apex, no session → /login, not a member → /forbidden.
@@ -140,13 +165,8 @@ export const requireTenantMember = cache(async (): Promise<TenantContext> => {
 
   if (!tenant) redirect("/")
 
-  const member = await prisma.member.findUnique({
-    where: {
-      organizationId_userId: { organizationId: tenant.id, userId: session.user.id },
-    },
-    select: { id: true, roles: true, role: true, isActive: true },
-  })
-  if (!member || !member.isActive) redirect("/forbidden")
+  const member = await findActiveMember(tenant.id, session.user.id)
+  if (!member) redirect("/forbidden")
 
   return { session, tenant, member }
 })
@@ -165,4 +185,54 @@ export async function requireRole(role: RoleName): Promise<TenantContext> {
     redirect("/subscription-inactive")
   }
   return ctx
+}
+
+export type PanelContext = {
+  session: NonNullable<Awaited<ReturnType<typeof getSession>>>
+  tenant: TenantOrg
+  member: { id: string; roles: RoleName[]; role: string }
+}
+
+/**
+ * The single authorization path for the four role layouts. The tenant comes
+ * from the route params (the proxy rewrite target); nothing is trusted from
+ * the client beyond the session cookie.
+ */
+export async function requirePanel(
+  role: RoleName,
+  slug: string,
+): Promise<PanelContext> {
+  const session = await getSession()
+  if (!session) {
+    redirect(`/login?next=${dashboardPathFor(role)}`)
+  }
+
+  const tenant = await getTenantBySlug(slug.toLowerCase())
+  if (!tenant || tenant.status !== "active") redirect("/login")
+
+  const member = await findActiveMember(tenant.id, session.user.id)
+  if (!member) redirect("/forbidden")
+
+  const roles = normalizeRoles(member.roles)
+  const isAdmin = roles.includes("Admin")
+  const allowed = isAdmin || roles.includes(role)
+
+  if (!allowed) {
+    const home = homePathFor(roles)
+    redirect(home && home !== dashboardPathFor(role) ? home : "/forbidden")
+  }
+
+  if (
+    role !== "Admin" &&
+    !isAdmin &&
+    !isSubscriptionActive(tenant.subscription)
+  ) {
+    redirect("/subscription-inactive")
+  }
+
+  return {
+    session,
+    tenant,
+    member: { id: member.id, roles, role: member.role },
+  }
 }
