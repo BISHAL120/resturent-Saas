@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { toast } from "sonner"
-import { updateMemberRolesAction } from "./actions"
+import { apiFetch } from "@/lib/api/client"
 import { ALL_ROLES, Role, type RoleName, contains } from "@/lib/rbac"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
@@ -30,40 +30,44 @@ export function AdminRolesTable({ initialMembers, currentUserId }: AdminRolesTab
   const [members, setMembers] = React.useState<SerializedMember[]>(initialMembers)
   const [loadingMemberId, setLoadingMemberId] = React.useState<string | null>(null)
 
-  async function handleToggleRole(memberId: string, roleToToggle: RoleName) {
-    const member = members.find((m) => m.id === memberId)
-    if (!member) return
-
-    const hasRoleCurrently = contains(member.roles, roleToToggle)
-    
-    let nextRoles: string[]
-    if (hasRoleCurrently) {
-      nextRoles = member.roles.filter((r) => r !== roleToToggle)
-    } else {
-      nextRoles = [...member.roles, roleToToggle]
+  async function applyRoles(member: SerializedMember, nextRoles: string[]) {
+    if (nextRoles.length === 0) {
+      toast.error("A member needs at least one role.")
+      return
     }
 
-    setLoadingMemberId(memberId)
-
+    setLoadingMemberId(member.id)
     try {
-      const res = await updateMemberRolesAction(memberId, nextRoles)
-      if (res.success) {
-        setMembers((prev) =>
-          prev.map((m) =>
-            m.id === memberId ? { ...m, roles: res.data.roles } : m
-          )
-        )
-        toast.success(
-          `Updated roles for ${member.user.name}: ${res.data.roles.length > 0 ? res.data.roles.join(", ") : "None"}`
-        )
-      } else {
-        toast.error(res.error)
-      }
-    } catch {
-      toast.error("Failed to update roles. Please try again.")
+      const updated = await apiFetch<{ roles: string[] }>(
+        "/api/v1/admin/members/" + member.id,
+        { method: "PATCH", json: { roles: nextRoles } },
+      )
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === member.id ? { ...m, roles: updated.roles } : m,
+        ),
+      )
+      toast.success(
+        `${member.user.name}: ${updated.roles.join(", ")}`,
+      )
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to update roles. Please try again.",
+      )
     } finally {
       setLoadingMemberId(null)
     }
+  }
+
+  async function handleToggleRole(member: SerializedMember, roleToToggle: RoleName) {
+    const hasRoleCurrently = contains(member.roles, roleToToggle)
+    const nextRoles = hasRoleCurrently
+      ? member.roles.filter((r) => r !== roleToToggle)
+      : [...member.roles, roleToToggle]
+
+    await applyRoles(member, nextRoles)
   }
 
   return (
@@ -126,7 +130,7 @@ export function AdminRolesTable({ initialMembers, currentUserId }: AdminRolesTab
                             key={role}
                             type="button"
                             disabled={isLoading}
-                            onClick={() => handleToggleRole(member.id, role)}
+                            onClick={() => handleToggleRole(member, role)}
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
                               isAssigned
                                 ? "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
@@ -148,26 +152,7 @@ export function AdminRolesTable({ initialMembers, currentUserId }: AdminRolesTab
                         variant="ghost"
                         size="xs"
                         disabled={isLoading}
-                        onClick={async () => {
-                          setLoadingMemberId(member.id)
-                          try {
-                            const res = await updateMemberRolesAction(member.id, [Role.Admin, Role.Manager])
-                            if (res.success) {
-                              setMembers((prev) =>
-                                prev.map((m) =>
-                                  m.id === member.id ? { ...m, roles: res.data.roles } : m
-                                )
-                              )
-                              toast.success(`Granted management roles to ${member.user.name}`)
-                            } else {
-                              toast.error(res.error)
-                            }
-                          } catch {
-                            toast.error("Failed to update roles. Please try again.")
-                          } finally {
-                            setLoadingMemberId(null)
-                          }
-                        }}
+                        onClick={() => applyRoles(member, [Role.Admin, Role.Manager])}
                         className="text-[11px] h-7 px-2 text-muted-foreground"
                       >
                         Admin + Mgr
@@ -176,26 +161,7 @@ export function AdminRolesTable({ initialMembers, currentUserId }: AdminRolesTab
                         variant="ghost"
                         size="xs"
                         disabled={isLoading}
-                        onClick={async () => {
-                          setLoadingMemberId(member.id)
-                          try {
-                            const res = await updateMemberRolesAction(member.id, [Role.Waiter, Role.Kitchen])
-                            if (res.success) {
-                              setMembers((prev) =>
-                                prev.map((m) =>
-                                  m.id === member.id ? { ...m, roles: res.data.roles } : m
-                                )
-                              )
-                              toast.success(`Granted staff roles to ${member.user.name}`)
-                            } else {
-                              toast.error(res.error)
-                            }
-                          } catch {
-                            toast.error("Failed to update roles. Please try again.")
-                          } finally {
-                            setLoadingMemberId(null)
-                          }
-                        }}
+                        onClick={() => applyRoles(member, [Role.Waiter, Role.Kitchen])}
                         className="text-[11px] h-7 px-2 text-muted-foreground"
                       >
                         Floor + Kitchen

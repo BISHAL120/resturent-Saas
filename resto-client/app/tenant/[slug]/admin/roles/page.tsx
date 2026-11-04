@@ -2,6 +2,7 @@ import { requireRole } from "@/lib/tenant/server"
 import { Role } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { AdminRolesTable } from "./admin-roles-table"
+import { InvitationsPanel } from "@/components/admin/invitations-panel"
 import { Badge } from "@/components/ui/badge"
 
 export default async function AdminPage() {
@@ -58,6 +59,8 @@ export default async function AdminPage() {
         initialMembers={serializedMembers}
         currentUserId={ctx.session.user.id}
       />
+
+      <InvitationsPanel />
     </div>
   )
 }
