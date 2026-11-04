@@ -1,12 +1,7 @@
-/**
- * Employees — server shell.
- */
-import * as React from "react"
-
-import { EmployeesClient } from "./employees-client"
+import { EmployeesLive } from "@/components/admin/employees-live"
 
 export const dynamic = "force-dynamic"
 
 export default function EmployeesPage() {
-  return <EmployeesClient />
+  return <EmployeesLive />
 }
