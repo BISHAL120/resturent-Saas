@@ -1,12 +1,7 @@
-/**
- * Customers — server shell.
- */
-import * as React from "react"
-
-import { CustomersClient } from "./customers-client"
+import { CustomersLive } from "@/components/admin/customers-live"
 
 export const dynamic = "force-dynamic"
 
 export default function CustomersPage() {
-  return <CustomersClient />
+  return <CustomersLive />
 }
