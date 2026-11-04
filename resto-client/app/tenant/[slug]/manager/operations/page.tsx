@@ -1,5 +1,7 @@
-import { OperationsView } from "@/components/manager/operations/operations-view"
+import { OperationsLive } from "@/components/manager/operations/operations-live"
+
+export const dynamic = "force-dynamic"
 
 export default function ManagerOperationsPage() {
-  return <OperationsView />
+  return <OperationsLive />
 }

@@ -1,11 +1,7 @@
-/**
- * Waiter — floor.
- *
- * Live table states for the whole restaurant, built from the mock store
- * (lib/mock-data + components/waiter/queries). No backend yet.
- */
-import { FloorBoard } from "@/components/waiter/floor-board"
+import { WaiterFloorLive } from "@/components/waiter/floor-live"
 
-export default function WaiterPage() {
-  return <FloorBoard />
+export const dynamic = "force-dynamic"
+
+export default function WaiterFloorPage() {
+  return <WaiterFloorLive />
 }

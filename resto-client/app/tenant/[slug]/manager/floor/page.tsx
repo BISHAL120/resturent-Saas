@@ -1,5 +1,7 @@
-import { FloorView } from "@/components/manager/floor/floor-view"
+import { FloorLive } from "@/components/manager/floor/floor-live"
+
+export const dynamic = "force-dynamic"
 
 export default function ManagerFloorPage() {
-  return <FloorView />
+  return <FloorLive />
 }
