@@ -1,0 +1,35 @@
+"use client"
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
+import { apiFetch } from "@/lib/api/client"
+
+import type { KitchenStation } from "../types"
+
+export const kitchenKeys = {
+  tickets: ["kitchen", "tickets"] as const,
+}
+
+export function useKitchenTickets() {
+  return useQuery({
+    queryKey: kitchenKeys.tickets,
+    queryFn: () => apiFetch<KitchenStation[]>("/api/v1/kitchen/tickets"),
+    refetchInterval: 5_000,
+    staleTime: 0,
+    retry: 1,
+  })
+}
+
+export function useKitchenItemAction(action: "start" | "ready") {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (itemId: string) =>
+      apiFetch("/api/v1/kitchen/items/" + itemId + "/" + action, {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: kitchenKeys.tickets })
+    },
+  })
+}
