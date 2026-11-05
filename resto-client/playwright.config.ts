@@ -6,7 +6,6 @@ config({ path: ".env.test" })
 const PORT = 3100
 const BASE = "http://localhost:" + PORT
 process.env.NEXT_PUBLIC_ROOT_DOMAIN = "localhost:" + PORT
-process.env.BETTER_AUTH_URL = BASE
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -14,7 +13,6 @@ export default defineConfig({
   workers: 1,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  globalSetup: "./tests/e2e/global-setup.ts",
   reporter: [["list"]],
   use: {
     baseURL: BASE,
@@ -30,7 +28,6 @@ export default defineConfig({
     env: {
       ...process.env,
       NEXT_PUBLIC_ROOT_DOMAIN: "localhost:" + PORT,
-      BETTER_AUTH_URL: BASE,
     },
   },
 })
