@@ -1,82 +1,99 @@
-# Restaurant Platform
+# RestoOS Frontend
 
-Multi-tenant restaurant SaaS: a guest storefront plus four role-separated staff
-panels (Admin, Manager, Waiter, Kitchen) on one Next.js 16 codebase.
+The customer storefront and staff panels for RestoOS. This repository is
+frontend-only: all persistence, authentication and business logic live in the
+sibling Express service at [`../resto-server`](../resto-server).
 
 ## Stack
 
 Next.js 16 (App Router, `proxy.ts`) · React 19 · TypeScript · Tailwind 4 ·
-Prisma 6 · PostgreSQL · Better Auth · TanStack Query · zod.
+TanStack Query · Better Auth client · zod.
 
-## Status
+## How the frontend talks to Express
 
-All five surfaces run on versioned, persisted APIs: guest storefront, Admin,
-Manager, Waiter and Kitchen. The browser-mock layer has been removed. Hardening
-is in place: enforced nonce CSP, public-write rate limits, invitations, a
-coverage gate and Playwright flows. Remaining work is final polish.
+Browser requests stay same-origin:
 
-See [docs/architecture/overview.md](docs/architecture/overview.md) for the
-current design and [docs/architecture/modules.md](docs/architecture/modules.md)
-for module ownership.
+```text
+browser -> /api/* -> app/api/[...path]/route.ts -> EXPRESS_API_URL
+```
+
+The proxy preserves the tenant host, cookies, `Origin`, idempotency keys and
+guest tokens. Server components and server actions use
+`lib/api/express.ts` with the same incoming headers.
+
+The Express service must be configured for this app's public host:
+
+```env
+ROOT_DOMAIN=localhost:3000
+BETTER_AUTH_URL=http://localhost:3000
+TRUST_PROXY=true
+COOKIE_SECURE=false          # true in production under HTTPS
+```
+
+Better Auth cookies are host-only. Keep the API behind this same-origin proxy;
+do not move it to a different `api.` hostname without redesigning cookies and
+tenant routing.
 
 ## Quick start
 
+Start the Express API first:
+
 ```bash
-pnpm install
-cp .env.example .env          # set DATABASE_URL and BETTER_AUTH_SECRET
-pnpm db:deploy                # apply migrations
-pnpm db:seed                  # demo workspace + four role users
+cd ../resto-server
+cp .env.example .env
+# set DATABASE_URL and BETTER_AUTH_SECRET, then configure the host values above
+pnpm db:deploy
 pnpm dev
 ```
 
-Apex: <http://localhost:3000> · Tenant: <http://saffron-salt.localhost:3000>
+Then run this app:
 
-Demo users (password `demo-password-123`):
+```bash
+pnpm install
+cp .env.example .env       # EXPRESS_API_URL=http://localhost:4000
+pnpm dev
+```
 
-| Role | Email |
-|---|---|
-| Admin | admin@saffronandsalt.test |
-| Manager | manager@saffronandsalt.test |
-| Waiter | waiter@saffronandsalt.test |
-| Kitchen | kitchen@saffronandsalt.test |
+Apex: <http://localhost:3000>
+
+Create the first workspace from the landing/sign-in screen, then use the tenant
+host it gives you.
+
+## What lives here
+
+```text
+app/(main)              apex: landing, sign in, workspace creation
+app/tenant/[slug]       storefront + admin / manager / waiter / kitchen
+app/api/[...path]       same-origin proxy to the Express API
+components              UI, dashboard queries and feature views
+lib/api/client.ts       browser envelope client
+lib/api/express.ts      server-component/server-action client
+lib/tenant/server.ts    session/tenant/role guards backed by Express context
+proxy.ts                host routing, CSP, tenant headers
+```
+
+There is no Prisma schema, database client, Better Auth server, Next API
+business route or seed script in this repository.
 
 ## Scripts
 
 | Command | Purpose |
 |---|---|
 | `pnpm dev` / `pnpm build` / `pnpm start` | Next.js lifecycle |
-| `pnpm typecheck` | TypeScript, no emit |
+| `pnpm typecheck` | TypeScript check |
 | `pnpm lint` | ESLint |
-| `pnpm test` | legacy domain tests + unit tests |
-| `pnpm test:unit` | unit tests (no database) |
-| `pnpm test:db` | integration + HTTP contract tests (needs test PostgreSQL) |
-| `pnpm test:coverage:all` | all DB-backed suites with enforced coverage thresholds |
-| `pnpm test:e2e` | Playwright flows (guest order, waiter/admin sign-in) |
-| `pnpm docs:api` | regenerate API docs and openapi.json from contracts |
-| `pnpm docs:api:check` | fail when generated docs are stale |
-| `pnpm verify` | typecheck + lint + tests + build |
-| `pnpm db:deploy` | apply committed migrations |
-| `pnpm db:seed` | idempotent demo data |
-| `pnpm db:test:up` | local PostgreSQL for integration tests (port 5433) |
+| `pnpm test` | Frontend unit tests |
+| `pnpm test:coverage` | Unit tests with coverage |
+| `pnpm test:e2e` | Playwright docs/UI flow tests |
+| `pnpm verify` | typecheck + lint + unit tests + build |
 
-## Layout
+## Environment
 
-```text
-app/(main)              apex: landing, sign in, workspace creation
-app/tenant/[slug]       storefront + admin / manager / waiter / kitchen
-app/api/v1              role-scoped JSON APIs
-modules/<domain>        contracts, rules, services, repositories
-lib/platform            route wrapper, auth context, errors, audit, rate limit
-prisma                  schema + migrations + seed
-docs                    architecture, features, API reference, testing
-tests                   unit, integration, http, e2e
-```
+| Variable | Purpose |
+|---|---|
+| `EXPRESS_API_URL` | Server-side Express origin, e.g. `http://localhost:4000` |
+| `EXPRESS_PROXY_SECRET` | Optional shared proxy secret for `x-proxy-secret` |
+| `NEXT_PUBLIC_ROOT_DOMAIN` | Public apex host for tenant subdomains |
 
-## Documentation
-
-- [Architecture](docs/architecture/overview.md)
-- [Modules and ownership](docs/architecture/modules.md)
-- [Security model](docs/architecture/security.md)
-- [API conventions](docs/api/README.md) and [error catalogue](docs/api/errors.md)
-- [Testing](docs/testing.md)
-- [Microservice extraction](docs/architecture/extraction.md)
+See [docs/api/README.md](docs/api/README.md) for the API contract and
+[`../resto-server/README.md`](../resto-server/README.md) for the backend.
