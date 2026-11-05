@@ -15,6 +15,7 @@
  */
 import { betterAuth } from "better-auth"
 import { prismaAdapter } from "better-auth/adapters/prisma"
+import { APIError } from "better-auth/api"
 import { nextCookies } from "better-auth/next-js"
 import { oneTimeToken, organization } from "better-auth/plugins"
 
@@ -79,6 +80,10 @@ export const auth = betterAuth({
       // (better UX for restaurant teams).
       invitationExpiresIn: 60 * 60 * 24 * 7,
 
+      // Billing and closure are app concerns: the app soft-deletes
+      // organizations and requires an audited billing flow first.
+      disableOrganizationDeletion: true,
+
       // No email provider wired yet — log to console so devs see the link.
       // Swap with `sendInvitationEmail` calling Resend/Postmark/etc.
       sendInvitationEmail: async (data) => {
@@ -127,6 +132,36 @@ export const auth = betterAuth({
           }
         },
 
+        // The slug is the tenant routing key. It is immutable after creation;
+        // renames go through the audited app settings endpoint instead.
+        beforeUpdateOrganization: async ({ organization, member }) => {
+          const current = await prisma.organization.findUnique({
+            where: { id: member.organizationId },
+            select: { slug: true },
+          })
+          if (!current) return
+          return { data: { ...organization, slug: current.slug } }
+        },
+
+        // Better Auth's member endpoints are still mounted. Keep the same
+        // last-admin invariant the app service enforces.
+        beforeRemoveMember: async ({ member }) => {
+          if (!member.roles?.includes("Admin")) return
+          const remaining = await prisma.member.count({
+            where: {
+              organizationId: member.organizationId,
+              id: { not: member.id },
+              roles: { has: "Admin" },
+              isActive: true,
+            },
+          })
+          if (remaining === 0) {
+            throw new APIError("CONFLICT", {
+              message: "Cannot remove the last Admin of this workspace.",
+            })
+          }
+        },
+
         // Members created through Better Auth (invite acceptance, direct
         // add) must be active, or the role layouts lock them out even after
         // an Admin assigns app roles. App roles themselves are assigned in
@@ -157,13 +192,14 @@ export const auth = betterAuth({
     nextCookies(),
   ],
 
-  // Session lifetime & rotation.
+  // Session lifetime & rotation. The cookie cache is disabled: tenant
+  // binding must be read from the database on every request so a stale
+  // cached session can never point at another workspace.
   session: {
     expiresIn: 60 * 60 * 24 * 7,     // 7 days
     updateAge: 60 * 60 * 24,          // refresh once per day
     cookieCache: {
-      enabled: true,
-      maxAge: 5 * 60,                 // 5 min cache for RSC perf
+      enabled: false,
     },
   },
 

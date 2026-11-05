@@ -162,7 +162,14 @@ function endpointBlock(contract) {
   lines.push("")
   lines.push("| status | code | when |")
   lines.push("|---|---|---|")
-  for (const code of contract.errors ?? []) {
+  const errorCodes = [...(contract.errors ?? [])]
+  if (
+    contract.auth.kind === "roles" &&
+    !errorCodes.includes("TENANT_MISMATCH")
+  ) {
+    errorCodes.push("TENANT_MISMATCH")
+  }
+  for (const code of errorCodes) {
     lines.push(
       "| " + statusFor(code) + " | " + code +
         " | see [error catalogue](../errors.md) |",

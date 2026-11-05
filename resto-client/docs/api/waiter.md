@@ -26,6 +26,7 @@ Read the floor for table service.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -51,6 +52,7 @@ Read the menu available to staff for taking orders.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -85,6 +87,7 @@ List orders, optionally for one table session.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -131,6 +134,7 @@ Submit a dine-in order for an open table session.
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -163,6 +167,7 @@ Read one order with its items and totals.
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -204,6 +209,7 @@ Add items to an order that is still in service.
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -238,6 +244,7 @@ Mark a ready item as served to the table.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -270,6 +277,7 @@ Read an order's payments and remaining balance.
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -322,6 +330,7 @@ Capture a cash, card or wallet payment against an order balance.
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -355,6 +364,7 @@ List guest calls, oldest first, optionally filtered by status.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -388,6 +398,7 @@ Claim a guest call so the floor knows it is handled.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -421,6 +432,7 @@ Mark a guest call resolved.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -453,6 +465,7 @@ Read one table and its open session.
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -486,6 +499,7 @@ Close the table session and mark the table free.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -530,3 +544,4 @@ Seat guests at a free table (one open session per table).
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |

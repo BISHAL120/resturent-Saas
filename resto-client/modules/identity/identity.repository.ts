@@ -58,7 +58,7 @@ export function findMember(
 ) {
   return db.member.findFirst({
     where: { id: memberId, organizationId },
-    select: { id: true, userId: true, role: true, roles: true },
+    select: { id: true, userId: true, role: true, roles: true, isActive: true },
   })
 }
 
@@ -79,8 +79,22 @@ export function countAdmins(
       organizationId,
       id: { not: excludeMemberId },
       roles: { has: "Admin" },
+      isActive: true,
     },
   })
+}
+
+export async function updateMemberState(
+  organizationId: string,
+  memberId: string,
+  data: { roles?: RoleType[]; role?: string; isActive?: boolean },
+  db: Db = prisma,
+): Promise<number> {
+  const result = await db.member.updateMany({
+    where: { id: memberId, organizationId },
+    data,
+  })
+  return result.count
 }
 
 export async function updateMemberRoles(

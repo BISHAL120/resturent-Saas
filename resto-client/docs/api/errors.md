@@ -4,7 +4,8 @@
 |---|---:|---|
 | `VALIDATION_ERROR` | 400 | Body, query or params failed the contract schema; `details.fields` maps field → message |
 | `UNAUTHENTICATED` | 401 | No session, expired session, or invalid credentials |
-| `FORBIDDEN` | 403 | Not a member, deactivated member, wrong role, or cross-origin mutation |
+| `FORBIDDEN` | 403 | Not a member, inactive member pending approval, wrong role, or cross-origin mutation |
+| `TENANT_MISMATCH` | 403 | Session is bound to another workspace; sign in again for this tenant |
 | `SUBSCRIPTION_INACTIVE` | 403 | Trial/subscription lapsed for a non-admin |
 | `TENANT_NOT_FOUND` | 404 | Host has no active workspace |
 | `NOT_FOUND` | 404 | Record missing, or belongs to another tenant |

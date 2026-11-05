@@ -99,7 +99,7 @@ export async function registerWorkspaceStaffAction(formData: {
         id: randomUUID(),
         organizationId: org.id,
         userId: user.id,
-        isActive: true,
+        isActive: false,
         role: "member",
         roles: [requestedRole],
       },

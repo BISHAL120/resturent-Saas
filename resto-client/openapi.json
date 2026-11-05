@@ -892,7 +892,7 @@
     },
     "/api/v1/admin/members/{memberId}": {
       "patch": {
-        "summary": "Replace a member's roles (last-admin protected).",
+        "summary": "Replace a member's roles or activation (last-admin protected).",
         "security": [
           {
             "sessionCookie": []
@@ -930,11 +930,11 @@
                         "Kitchen"
                       ]
                     }
+                  },
+                  "isActive": {
+                    "type": "boolean"
                   }
                 },
-                "required": [
-                  "roles"
-                ],
                 "additionalProperties": false
               }
             }

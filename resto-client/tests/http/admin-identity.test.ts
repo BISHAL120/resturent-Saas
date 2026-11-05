@@ -4,6 +4,8 @@ import { beforeEach, test } from "node:test"
 import { GET as getSettingsRoute, PATCH as updateSettingsRoute } from "../../app/api/v1/admin/settings/route"
 import { GET as listMembersRoute } from "../../app/api/v1/admin/members/route"
 import { PATCH as updateMemberRoute } from "../../app/api/v1/admin/members/[memberId]/route"
+import { GET as waiterMenuRoute } from "../../app/api/v1/waiter/menu/route"
+import { POST as authPOST } from "../../app/api/auth/[...all]/route"
 
 import { resetDatabase, prisma } from "../helpers/db"
 import {
@@ -194,4 +196,130 @@ test("sessions from another user are rejected", async () => {
     apiRequest({ url: urlFor(tenant.slug, "/api/v1/admin/settings"), cookie }),
   )
   expectStatus(response, 403)
+})
+
+test("an admin can activate a pending member", async () => {
+  const tenant = await createSignedInTenant()
+  const staff = await createUser({ email: "pending-waiter@test.local" })
+  const member = await addMember(tenant.organizationId, staff.id, ["Waiter"], {
+    active: false,
+  })
+  const staffCookie = await signInCookie(staff.id, tenant.organizationId)
+
+  const blocked = await waiterMenuRoute(
+    apiRequest({
+      url: urlFor(tenant.slug, "/api/v1/waiter/menu"),
+      cookie: staffCookie,
+    }),
+  )
+  expectStatus(blocked, 403)
+
+  const activated = await updateMemberRoute(
+    apiRequest({
+      url: urlFor(tenant.slug, "/api/v1/admin/members/" + member.id),
+      method: "PATCH",
+      cookie: tenant.cookie,
+      body: { isActive: true },
+    }),
+    { params: Promise.resolve({ memberId: member.id }) },
+  )
+  expectStatus(activated, 200)
+  const body = await jsonOf(activated)
+  const data = body["data"] as Record<string, unknown>
+  assert.equal(data["isActive"], true)
+
+  const allowed = await waiterMenuRoute(
+    apiRequest({
+      url: urlFor(tenant.slug, "/api/v1/waiter/menu"),
+      cookie: staffCookie,
+    }),
+  )
+  expectStatus(allowed, 200)
+})
+
+test("the last active admin cannot be deactivated", async () => {
+  const tenant = await createSignedInTenant()
+  const member = await prisma.member.findFirstOrThrow({
+    where: { organizationId: tenant.organizationId, userId: tenant.userId },
+    select: { id: true },
+  })
+
+  const response = await updateMemberRoute(
+    apiRequest({
+      url: urlFor(tenant.slug, "/api/v1/admin/members/" + member.id),
+      method: "PATCH",
+      cookie: tenant.cookie,
+      body: { isActive: false },
+    }),
+    { params: Promise.resolve({ memberId: member.id }) },
+  )
+  expectStatus(response, 409)
+  const error = await errorOf(response)
+  assert.equal(error.code, "STATE_CONFLICT")
+})
+
+test("a session bound to another tenant is rejected", async () => {
+  const tenantA = await createSignedInTenant({ slug: "tenant-a" })
+  const tenantB = await createTenant({ slug: "tenant-b" })
+  await addMember(tenantB.organizationId, tenantA.userId, ["Admin"])
+
+  const response = await getSettingsRoute(
+    apiRequest({
+      url: urlFor(tenantB.slug, "/api/v1/admin/settings"),
+      cookie: tenantA.cookie,
+    }),
+  )
+  expectStatus(response, 403)
+  const error = await errorOf(response)
+  assert.equal(error.code, "TENANT_MISMATCH")
+})
+
+test("a session without an active tenant is rejected", async () => {
+  const tenant = await createSignedInTenant()
+  const cookie = await signInCookie(tenant.userId, null)
+
+  const response = await getSettingsRoute(
+    apiRequest({
+      url: urlFor(tenant.slug, "/api/v1/admin/settings"),
+      cookie,
+    }),
+  )
+  expectStatus(response, 403)
+  const error = await errorOf(response)
+  assert.equal(error.code, "TENANT_MISMATCH")
+})
+
+test("Better Auth cannot change the tenant slug or delete the workspace", async () => {
+  const tenant = await createSignedInTenant()
+
+  const update = await authPOST(
+    apiRequest({
+      url: urlFor(tenant.slug, "/api/auth/organization/update"),
+      method: "POST",
+      cookie: tenant.cookie,
+      body: { data: { slug: "hijacked-tenant", name: "Hijacked Name" } },
+    }),
+  )
+  expectStatus(update, 200)
+
+  const updated = await prisma.organization.findUniqueOrThrow({
+    where: { id: tenant.organizationId },
+    select: { slug: true, name: true },
+  })
+  assert.equal(updated.slug, tenant.slug)
+  assert.equal(updated.name, "Hijacked Name")
+
+  const deletion = await authPOST(
+    apiRequest({
+      url: urlFor(tenant.slug, "/api/auth/organization/delete"),
+      method: "POST",
+      cookie: tenant.cookie,
+      body: { organizationId: tenant.organizationId },
+    }),
+  )
+  assert.equal(deletion.status, 404)
+  assert.equal(
+    await prisma.organization.count({ where: { id: tenant.organizationId } }),
+    1,
+  )
 })

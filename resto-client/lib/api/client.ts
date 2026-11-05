@@ -113,6 +113,14 @@ export async function apiFetch<T = unknown>(
 
   // Envelope-shaped error
   if (payload && payload.success === false) {
+    if (
+      payload.error.code === "TENANT_MISMATCH" &&
+      typeof window !== "undefined"
+    ) {
+      const next = window.location.pathname + window.location.search
+      window.location.href =
+        "/api/auth/force-signout?next=" + encodeURIComponent(next)
+    }
     throw new ApiClientError(
       res.status,
       payload.error.code,

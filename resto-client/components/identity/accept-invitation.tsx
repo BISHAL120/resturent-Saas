@@ -7,14 +7,17 @@
 import * as React from "react"
 
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import { bindSessionToTenant } from "@/lib/tenant/session-client"
 
 export function AcceptInvitation() {
   const searchParams = useSearchParams()
+  const params = useParams<{ slug: string }>()
   const router = useRouter()
+  const slug = params?.slug ?? ""
   const invitationId = searchParams.get("id")
   const [state, setState] = React.useState<"working" | "error" | "done">("working")
   const [message, setMessage] = React.useState<string | null>(null)
@@ -30,10 +33,19 @@ export function AcceptInvitation() {
         setMessage(result.error.message ?? "This invitation could not be accepted.")
         return
       }
+      const binding = await bindSessionToTenant(slug)
+      if (!binding.organizationId) {
+        setState("error")
+        setMessage(
+          binding.error ??
+            "The invitation was accepted, but this session could not be bound to the workspace. Please sign in again.",
+        )
+        return
+      }
       setState("done")
       router.replace("/admin")
     })()
-  }, [invitationId, router])
+  }, [invitationId, router, slug])
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 px-4 text-center">

@@ -27,6 +27,7 @@ export default async function AdminPage() {
     userId: m.userId,
     role: m.role,
     roles: m.roles,
+    isActive: m.isActive,
     createdAt: m.createdAt.toISOString(),
     user: m.user,
   }))

@@ -99,16 +99,18 @@ type MemberRecord = {
   isActive: boolean
 }
 
-async function findActiveMember(
+async function findMemberRecord(
   organizationId: string,
   userId: string,
 ): Promise<MemberRecord | null> {
-  const member = await prisma.member.findUnique({
+  return prisma.member.findUnique({
     where: { organizationId_userId: { organizationId, userId } },
     select: { id: true, roles: true, role: true, isActive: true },
   })
-  if (!member || !member.isActive) return null
-  return member
+}
+
+function redirectToTenantSwitch(next: string): never {
+  redirect(`/api/auth/force-signout?next=${encodeURIComponent(next)}`)
 }
 
 /**
@@ -165,8 +167,14 @@ export const requireTenantMember = cache(async (): Promise<TenantContext> => {
 
   if (!tenant) redirect("/")
 
-  const member = await findActiveMember(tenant.id, session.user.id)
+  const member = await findMemberRecord(tenant.id, session.user.id)
   if (!member) redirect("/forbidden")
+
+  if (session.session.activeOrganizationId !== tenant.id) {
+    redirectToTenantSwitch("/admin")
+  }
+
+  if (!member.isActive) redirect("/pending-approval")
 
   return { session, tenant, member }
 })
@@ -210,8 +218,14 @@ export async function requirePanel(
   const tenant = await getTenantBySlug(slug.toLowerCase())
   if (!tenant || tenant.status !== "active") redirect("/login")
 
-  const member = await findActiveMember(tenant.id, session.user.id)
+  const member = await findMemberRecord(tenant.id, session.user.id)
   if (!member) redirect("/forbidden")
+
+  if (session.session.activeOrganizationId !== tenant.id) {
+    redirectToTenantSwitch(dashboardPathFor(role))
+  }
+
+  if (!member.isActive) redirect("/pending-approval")
 
   const roles = normalizeRoles(member.roles)
   const isAdmin = roles.includes("Admin")

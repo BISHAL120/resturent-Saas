@@ -23,3 +23,17 @@ test("proxy still blocks /tenant paths on the apex host", async () => {
   assert.equal(response.status, 404)
   assert.ok(response.headers.get("content-security-policy"))
 })
+
+test("proxy blocks Better Auth organization routes that bypass app guards", async () => {
+  for (const path of [
+    "/api/auth/organization/leave",
+    "/api/auth/organization/remove-member",
+    "/api/auth/organization/update-member-role",
+  ]) {
+    const request = new NextRequest("http://acme.localhost:3000" + path, {
+      method: "POST",
+    })
+    const response = await proxy(request)
+    assert.equal(response.status, 404, path + " should be blocked")
+  }
+})

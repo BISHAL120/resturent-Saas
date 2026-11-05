@@ -19,6 +19,19 @@ export default function MainSignInPage() {
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
+  // The public docs page deep-links demo accounts with ?email=&password=.
+  // Prefill them, then strip the query so the password does not linger in
+  // the address bar or browser history.
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const nextEmail = params.get("email")
+    const nextPassword = params.get("password")
+    if (!nextEmail && !nextPassword) return
+    if (nextEmail) setEmail(nextEmail)
+    if (nextPassword) setPassword(nextPassword)
+    window.history.replaceState(null, "", window.location.pathname)
+  }, [])
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
@@ -42,6 +55,18 @@ export default function MainSignInPage() {
 
       if (orgs.length > 0) {
         const primaryOrg = orgs[0]
+
+        // Bind the apex session to the tenant now. The tenant-host session
+        // created by the one-time token is bound again on the workspace login
+        // page; this keeps both sides of the handoff consistent.
+        const activation = await authClient.organization.setActive({
+          organizationId: primaryOrg.id,
+        })
+        if (activation.error) {
+          toast.warning(
+            "The workspace session will be completed on the next page.",
+          )
+        }
 
         // Session cookies are host-only, so the apex session can't follow the
         // browser to the tenant subdomain. Mint a short-lived single-use

@@ -2,7 +2,7 @@
  * Identity service: workspace settings and membership administration.
  * Every query is scoped by the caller's organizationId.
  */
-import { Prisma } from "@prisma/client"
+import { Prisma, type RoleType } from "@prisma/client"
 
 import { prisma } from "@/lib/prisma"
 import { recordAudit } from "@/lib/platform/audit"
@@ -21,7 +21,7 @@ import {
   findSettings,
   listMembers,
   listPendingInvitations,
-  updateMemberRoles,
+  updateMemberState,
   updateSettings,
 } from "./identity.repository"
 import { isRemovingAdmin, nextAuthRole } from "./identity.rules"
@@ -210,15 +210,16 @@ export async function revokeInvitation(
   return { deleted: true }
 }
 
-export async function setMemberRoles(
+export async function updateMember(
   ctx: ApiContext,
   memberId: string,
-  requestedRoles: readonly string[],
+  input: { roles?: readonly string[]; isActive?: boolean },
   requestId: string,
 ): Promise<MemberDto> {
   const actor = actorOf(ctx)
-  const roles = normalizeRoles(requestedRoles)
-  if (roles.length === 0) {
+  const roles =
+    input.roles === undefined ? null : normalizeRoles(input.roles)
+  if (roles && roles.length === 0) {
     throw new AppError("VALIDATION_ERROR", "Select at least one role.", {
       fields: { roles: "Select at least one role." },
     })
@@ -228,7 +229,7 @@ export async function setMemberRoles(
     const target = await findMember(ctx.tenant.id, memberId, tx)
     if (!target) throw new AppError("NOT_FOUND", "Member not found.")
 
-    if (isRemovingAdmin(target.roles, roles)) {
+    if (roles && isRemovingAdmin(target.roles, roles)) {
       const remaining = await countAdmins(ctx.tenant.id, target.id, tx)
       if (remaining === 0) {
         throw new AppError(
@@ -238,25 +239,59 @@ export async function setMemberRoles(
       }
     }
 
-    const authRole = nextAuthRole(target.role, roles)
-    const updated = await updateMemberRoles(
+    if (
+      input.isActive === false &&
+      target.isActive &&
+      normalizeRoles(target.roles).includes("Admin")
+    ) {
+      const remaining = await countAdmins(ctx.tenant.id, target.id, tx)
+      if (remaining === 0) {
+        throw new AppError(
+          "STATE_CONFLICT",
+          "Cannot deactivate the last active admin.",
+        )
+      }
+    }
+
+    const data: { roles?: RoleType[]; role?: string; isActive?: boolean } = {}
+    if (roles) {
+      data.roles = roles as RoleType[]
+      data.role = nextAuthRole(target.role, roles)
+    }
+    if (input.isActive !== undefined) data.isActive = input.isActive
+
+    const updated = await updateMemberState(
       ctx.tenant.id,
       target.id,
-      roles,
-      authRole,
+      data,
       tx,
     )
     if (updated === 0) throw new AppError("NOT_FOUND", "Member not found.")
+
+    const action =
+      roles && input.isActive !== undefined
+        ? "member.updated"
+        : roles
+          ? "member.roles.updated"
+          : "member.activation.updated"
 
     await recordAudit(tx, {
       organizationId: ctx.tenant.id,
       actorId: actor.id,
       actorRole: "Admin",
-      action: "member.roles.updated",
+      action,
       entityType: "Member",
       entityId: target.id,
-      before: { roles: target.roles, role: target.role },
-      after: { roles, role: authRole },
+      before: {
+        roles: target.roles,
+        role: target.role,
+        isActive: target.isActive,
+      },
+      after: {
+        roles: roles ?? target.roles,
+        role: data.role ?? target.role,
+        isActive: input.isActive ?? target.isActive,
+      },
       requestId,
     })
   })
@@ -273,4 +308,13 @@ export async function setMemberRoles(
     isActive: updated.isActive,
     createdAt: updated.createdAt,
   }
+}
+
+export async function setMemberRoles(
+  ctx: ApiContext,
+  memberId: string,
+  requestedRoles: readonly string[],
+  requestId: string,
+): Promise<MemberDto> {
+  return updateMember(ctx, memberId, { roles: requestedRoles }, requestId)
 }

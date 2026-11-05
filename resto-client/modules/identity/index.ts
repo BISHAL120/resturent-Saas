@@ -8,6 +8,7 @@ export {
   type InvitationDto,
   listWorkspaceMembers,
   setMemberRoles,
+  updateMember,
   updateWorkspaceSettings,
   type MemberDto,
   type SettingsDto,

@@ -37,6 +37,11 @@
 5. A guest cannot read an order without the tracking token for that order.
 6. Payment balances are derived from captured payments minus refunds, never from
    client input.
+7. Every staff self-signup starts inactive. Only an Admin activation grants panel
+   or API data.
+8. A staff session is bound to the workspace it signed in on
+   (`Session.activeOrganizationId`). A session presented for another tenant is
+   rejected and the browser must sign in again.
 
 ## Hardening in place
 

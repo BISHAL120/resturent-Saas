@@ -22,6 +22,17 @@ import { tenantSlugFromHost, TENANT_HEADER } from "@/lib/tenant/domain"
 const STATIC_FILE_PATTERN =
   /\.(?:avif|bmp|css|csv|gif|ico|jpe?g|js|json|map|mjs|mp3|mp4|otf|pdf|png|svg|txt|webm|webp|woff2?|xml|zip)$/i
 
+/**
+ * Better Auth routes that would bypass the app's membership invariants.
+ * Member removal and role changes go through the audited app API; leaving a
+ * workspace is disabled so the last active Admin can never disappear.
+ */
+const BLOCKED_AUTH_MUTATIONS = new Set([
+  "/api/auth/organization/leave",
+  "/api/auth/organization/remove-member",
+  "/api/auth/organization/update-member-role",
+])
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const nonce = crypto.randomUUID()
   const isDev = process.env.NODE_ENV === "development"
@@ -67,7 +78,13 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return finish(new NextResponse("Not Found", { status: 404 }))
   }
 
-  // 2. Pass through static files, Next.js internals, and API routes directly
+  // 2. Better Auth's own member-management mutations bypass the app's audit
+  // and last-admin rules. The app exposes audited equivalents instead.
+  if (BLOCKED_AUTH_MUTATIONS.has(pathname)) {
+    return finish(new NextResponse("Not Found", { status: 404 }))
+  }
+
+  // 3. Pass through static files, Next.js internals, and API routes directly
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||

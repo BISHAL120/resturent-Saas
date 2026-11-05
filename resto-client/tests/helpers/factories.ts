@@ -114,7 +114,7 @@ export async function createSignedInTenant(input?: {
   await addMember(tenant.organizationId, tenant.ownerId, roles, {
     active: input?.active ?? true,
   })
-  const cookie = await signInCookie(tenant.ownerId)
+  const cookie = await signInCookie(tenant.ownerId, tenant.organizationId)
   return {
     organizationId: tenant.organizationId,
     slug: tenant.slug,
@@ -123,7 +123,20 @@ export async function createSignedInTenant(input?: {
   }
 }
 
-export async function signInCookie(userId: string): Promise<string> {
+export async function signInCookie(
+  userId: string,
+  organizationId?: string | null,
+): Promise<string> {
+  const activeOrganizationId =
+    organizationId === undefined
+      ? ((
+          await prisma.member.findFirst({
+            where: { userId, isActive: true },
+            orderBy: { createdAt: "asc" },
+            select: { organizationId: true },
+          })
+        )?.organizationId ?? null)
+      : organizationId
   const token = randomUUID()
   const now = new Date()
   await prisma.session.create({
@@ -131,6 +144,7 @@ export async function signInCookie(userId: string): Promise<string> {
       id: randomUUID(),
       token,
       userId,
+      activeOrganizationId,
       expiresAt: new Date(now.getTime() + 24 * 3600_000),
       createdAt: now,
       updatedAt: now,

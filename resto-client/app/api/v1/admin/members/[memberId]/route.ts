@@ -1,6 +1,6 @@
 import { defineRoute } from "@/lib/platform/http"
 import {
-  setMemberRoles,
+  updateMember,
   updateMemberRolesContract,
 } from "@/modules/identity"
 
@@ -10,6 +10,6 @@ export const dynamic = "force-dynamic"
 export const PATCH = defineRoute(
   updateMemberRolesContract,
   async ({ ctx, params, body, requestId }) => {
-    return setMemberRoles(ctx, params.memberId, body.roles, requestId)
+    return updateMember(ctx, params.memberId, body, requestId)
   },
 )

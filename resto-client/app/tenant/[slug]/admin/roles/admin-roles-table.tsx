@@ -13,6 +13,7 @@ export interface SerializedMember {
   userId: string
   role: string // Better-Auth member role ("owner" | "admin" | "member")
   roles: string[] // App role array ["Admin", "Manager", "Waiter", "Kitchen"]
+  isActive: boolean
   createdAt: string
   user: {
     id: string
@@ -70,6 +71,32 @@ export function AdminRolesTable({ initialMembers, currentUserId }: AdminRolesTab
     await applyRoles(member, nextRoles)
   }
 
+  async function applyActivation(member: SerializedMember, isActive: boolean) {
+    setLoadingMemberId(member.id)
+    try {
+      const updated = await apiFetch<{ isActive: boolean }>(
+        "/api/v1/admin/members/" + member.id,
+        { method: "PATCH", json: { isActive } },
+      )
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === member.id ? { ...m, isActive: updated.isActive } : m,
+        ),
+      )
+      toast.success(
+        `${member.user.name}: ${updated.isActive ? "activated" : "deactivated"}`,
+      )
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to update activation. Please try again.",
+      )
+    } finally {
+      setLoadingMemberId(null)
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm">
@@ -79,6 +106,7 @@ export function AdminRolesTable({ initialMembers, currentUserId }: AdminRolesTab
               <TableHead className="font-semibold text-xs py-3.5">User</TableHead>
               <TableHead className="font-semibold text-xs py-3.5">Account Email</TableHead>
               <TableHead className="font-semibold text-xs py-3.5">Org Status</TableHead>
+              <TableHead className="font-semibold text-xs py-3.5">Access</TableHead>
               <TableHead className="font-semibold text-xs py-3.5">Assigned Roles (Click to toggle)</TableHead>
               <TableHead className="font-semibold text-xs py-3.5 text-right">Quick Presets</TableHead>
             </TableRow>
@@ -117,6 +145,26 @@ export function AdminRolesTable({ initialMembers, currentUserId }: AdminRolesTab
                     <Badge variant="outline" className="capitalize text-xs font-normal bg-background">
                       {member.role}
                     </Badge>
+                  </TableCell>
+
+                  <TableCell className="py-4">
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant={member.isActive ? "default" : "secondary"}
+                        className="text-[10px]"
+                      >
+                        {member.isActive ? "Active" : "Pending"}
+                      </Badge>
+                      <Button
+                        size="xs"
+                        variant={member.isActive ? "ghost" : "outline"}
+                        disabled={isLoading}
+                        onClick={() => applyActivation(member, !member.isActive)}
+                        className="h-7 rounded-lg text-[11px]"
+                      >
+                        {member.isActive ? "Deactivate" : "Approve"}
+                      </Button>
+                    </div>
                   </TableCell>
 
                   <TableCell className="py-4">
@@ -176,7 +224,9 @@ export function AdminRolesTable({ initialMembers, currentUserId }: AdminRolesTab
       </div>
 
       <p className="text-xs text-muted-foreground px-1">
-        💡 Tip: Users can hold multiple roles simultaneously. A user with both &ldquo;Manager&rdquo; and &ldquo;Waiter&rdquo; roles can access both the Manager and Waiter dashboards seamlessly.
+        💡 Tip: Users can hold multiple roles simultaneously. New self-signups
+        stay Pending until an Admin approves them, and only active members can
+        open the staff panels.
       </p>
     </div>
   )

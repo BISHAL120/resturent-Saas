@@ -133,6 +133,8 @@ export async function resolveApiContext(
     return { tenant, user, member: null }
   }
 
+  // Membership is checked first: a session that has not joined this tenant
+  // gets a plain 403 and can still authenticate to accept an invitation.
   const member = await prisma.member.findUnique({
     where: {
       organizationId_userId: {
@@ -142,8 +144,26 @@ export async function resolveApiContext(
     },
     select: { id: true, role: true, roles: true, isActive: true },
   })
-  if (!member || !member.isActive) {
+  if (!member) {
     throw new AppError("FORBIDDEN", "You do not have access to this workspace.")
+  }
+
+  // A session is bound to exactly one tenant at sign-in. Host-scoped cookies
+  // already isolate browsers, but this also rejects a session that was
+  // replayed or bound to another workspace before it can read panel data.
+  const sessionTenantId = session.session.activeOrganizationId
+  if (!sessionTenantId || sessionTenantId !== tenant.id) {
+    throw new AppError(
+      "TENANT_MISMATCH",
+      "This session belongs to a different workspace. Sign in again for this workspace.",
+    )
+  }
+
+  if (!member.isActive) {
+    throw new AppError(
+      "FORBIDDEN",
+      "Your account is awaiting administrator approval.",
+    )
   }
 
   const roles = normalizeRoles(member.roles)

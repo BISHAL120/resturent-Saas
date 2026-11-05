@@ -95,14 +95,19 @@ export const updateMemberRolesBody = z
     roles: z
       .array(z.enum(["Admin", "Manager", "Waiter", "Kitchen"]))
       .min(1)
-      .max(4),
+      .max(4)
+      .optional(),
+    isActive: z.boolean().optional(),
   })
   .strict()
+  .refine((value) => value.roles !== undefined || value.isActive !== undefined, {
+    message: "Provide roles or isActive.",
+  })
 
 export const updateMemberRolesContract = {
   method: "PATCH" as const,
   path: "/api/v1/admin/members/[memberId]",
-  summary: "Replace a member's roles (last-admin protected).",
+  summary: "Replace a member's roles or activation (last-admin protected).",
   auth: adminAuth,
   params: memberParams,
   body: updateMemberRolesBody,
@@ -115,7 +120,7 @@ export const updateMemberRolesContract = {
     "TENANT_NOT_FOUND",
   ] as const,
   doc: {
-    body: { roles: ["Manager"] },
+    body: { roles: ["Manager"], isActive: true },
     success: {
       success: true,
       data: {

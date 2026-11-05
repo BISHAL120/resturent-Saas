@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth-client"
 import { safeNextPath } from "@/lib/tenant/domain"
+import { bindSessionToTenant } from "@/lib/tenant/session-client"
 import { EyeClosed, EyeIcon } from "lucide-react"
 
 export default function WorkspaceLoginPage() {
@@ -18,13 +19,18 @@ export default function WorkspaceLoginPage() {
   const next = searchParams.get("next")
   const ott = searchParams.get("ott")
   const errorParam = searchParams.get("error")
+  const switchRequired = searchParams.get("switch") === "1"
 
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
   const [showPassword, setShowPassword] = React.useState(false)
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(
-    errorParam === "unauthorized" ? "You do not have permission to access that role panel." : null,
+    switchRequired
+      ? "This session belongs to a different workspace. Sign in again for this workspace."
+      : errorParam === "unauthorized"
+        ? "You do not have permission to access that role panel."
+        : null,
   )
 
   // One-time-token handoff from the apex sign-in page. Verifying the token
@@ -44,10 +50,20 @@ export default function WorkspaceLoginPage() {
         window.history.replaceState(null, "", window.location.pathname)
         return
       }
+
+      const binding = await bindSessionToTenant(slug)
+      if (binding.error) {
+        await authClient.signOut()
+        setPending(false)
+        setError(binding.error)
+        window.history.replaceState(null, "", window.location.pathname)
+        return
+      }
+
       window.history.replaceState(null, "", window.location.pathname)
       window.location.href = safeNextPath(next) ?? "/admin"
     })()
-  }, [ott, next])
+  }, [ott, next, slug])
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -66,21 +82,19 @@ export default function WorkspaceLoginPage() {
 
       toast.success("Welcome back!")
 
+      // Every sign-in is bound to this host's workspace when the account is a
+      // member. Invitees may sign in before membership exists so they can
+      // accept the invitation; panel guards still deny workspace data.
+      const binding = await bindSessionToTenant(slug)
+      if (binding.error) {
+        await authClient.signOut()
+        throw new Error(binding.error)
+      }
+
       const safeNext = safeNextPath(next)
       if (safeNext) {
         window.location.href = safeNext
         return
-      }
-
-      // Default role redirect: check session organizations
-      const orgsRes = await authClient.organization.list()
-      const orgs = orgsRes?.data ?? []
-      const currentOrg = orgs.find((o) => o.slug === slug)
-
-      if (currentOrg) {
-        await authClient.organization.setActive({
-          organizationId: currentOrg.id,
-        })
       }
 
       // Route to admin by default; role layout will check role permissions

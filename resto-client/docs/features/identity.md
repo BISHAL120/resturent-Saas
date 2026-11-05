@@ -18,13 +18,17 @@ else in the platform depends on this module.
 
 1. Membership and roles are read from the database on every request; the session
    only identifies the user.
-2. A member must be active to use any panel or API.
-3. Removing the last Admin is impossible (STATE_CONFLICT), enforced inside a
+2. A member must be active to use any panel or API. Public staff signup creates
+   an inactive member; an Admin approves it from Staff roles.
+3. A staff session is bound to one workspace at sign-in. A request for another
+   tenant is rejected with `TENANT_MISMATCH`; the browser clears the session and
+   asks the user to sign in again for the new workspace.
+4. Removing the last Admin is impossible (STATE_CONFLICT), enforced inside a
    Serializable transaction.
-4. Better Auth's organization role mirrors the app roles: owner is preserved,
+5. Better Auth's organization role mirrors the app roles: owner is preserved,
    otherwise admin when Admin is present, else member.
-5. Every settings/role change writes an AuditLog row in the same transaction.
-6. A lapsed subscription blocks non-admins; admins keep access so billing can be
+6. Every settings/role change writes an AuditLog row in the same transaction.
+7. A lapsed subscription blocks non-admins; admins keep access so billing can be
    fixed.
 
 ## Data
