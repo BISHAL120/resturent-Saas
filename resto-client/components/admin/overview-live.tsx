@@ -37,18 +37,19 @@ export function OverviewLive({ tenantName }: { tenantName: string }) {
   const orderCount = summary.data?.orders.count ?? 0
 
   return (
-    <div>
+    <div className="admin-scope">
       <PageHeader
         title={"Welcome, " + tenantName}
         subtitle="Live view of service, sales and stock."
+        className="mb-6 border-border/70 pb-5 [&_h2]:text-[26px] [&_h2]:leading-tight [&_p]:mt-1.5"
         actions={
-          <Button className="rounded-xl" asChild>
+          <Button className="h-9 rounded-md px-3.5" asChild>
             <Link href="/admin/orders">Open orders</Link>
           </Button>
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
           label="Gross (7 days)"
           value={summary.isPending ? "—" : formatMoney(gross)}
@@ -85,27 +86,33 @@ export function OverviewLive({ tenantName }: { tenantName: string }) {
         />
       </div>
 
-      <section className="mt-5 rounded-2xl border border-border bg-card overflow-hidden">
-        <header className="flex items-center justify-between border-b border-border bg-muted/40 px-4 py-2.5">
-          <h2 className="text-sm font-semibold">Recent orders</h2>
-          <Link href="/admin/orders" className="text-xs text-muted-foreground hover:underline">
+      <section className="mt-6 overflow-hidden rounded-lg border border-border bg-card">
+        <header className="flex items-center justify-between border-b border-border/70 bg-transparent px-5 py-3.5">
+          <h2 className="text-[14px] font-medium">Recent orders</h2>
+          <Link
+            href="/admin/orders"
+            className="text-[12px] font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
             View all
           </Link>
         </header>
         {orders.isPending ? (
-          <div className="h-24 animate-pulse bg-muted/20" />
+          <div className="h-28 animate-pulse bg-muted/20" />
         ) : (orders.data?.items.length ?? 0) === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">
+          <p className="px-5 py-10 text-[13px] text-muted-foreground">
             No orders yet. They appear here once guests or waiters submit them.
           </p>
         ) : (
           <ul className="divide-y divide-border">
             {orders.data?.items.slice(0, 6).map((order) => (
-              <li key={order.id} className="flex items-center justify-between gap-3 px-4 py-3">
+              <li
+                key={order.id}
+                className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-muted/40"
+              >
                 <div className="min-w-0">
                   <Link
                     href={"/admin/orders/" + order.id}
-                    className="font-mono text-xs font-medium hover:underline"
+                    className="font-mono text-[12px] font-medium underline-offset-4 hover:underline"
                   >
                     {order.publicReference}
                   </Link>
@@ -113,7 +120,7 @@ export function OverviewLive({ tenantName }: { tenantName: string }) {
                     {order.status} · {order.paymentStatus}
                   </p>
                 </div>
-                <span className="text-sm tabular-nums">
+                <span className="text-[13px] font-medium tabular-nums">
                   {formatMoney(order.totalMinor, order.currency)}
                 </span>
               </li>
@@ -123,7 +130,7 @@ export function OverviewLive({ tenantName }: { tenantName: string }) {
       </section>
 
       {(orders.isError || requests.isError || ingredients.isError || summary.isError) && (
-        <p className="mt-3 text-xs text-destructive">
+        <p className="mt-4 text-[12px] text-destructive">
           Some overview data could not be loaded. Open the related page to retry.
         </p>
       )}
@@ -133,9 +140,11 @@ export function OverviewLive({ tenantName }: { tenantName: string }) {
 
 function Kpi({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-card px-4 py-3">
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
+    <div className="rounded-lg border border-border/80 bg-card px-5 py-4">
+      <p className="text-[12px] text-muted-foreground">{label}</p>
+      <p className="mt-2 text-[24px] font-semibold leading-none tracking-tight tabular-nums">
+        {value}
+      </p>
     </div>
   )
 }
@@ -154,11 +163,13 @@ function Action({
   return (
     <Link
       href={href}
-      className="rounded-2xl border border-border bg-card px-4 py-3 hover:border-primary/40"
+      className="rounded-lg border border-border/80 bg-card px-5 py-4 transition-colors hover:border-primary/50 hover:bg-muted/40"
     >
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
-      <p className="text-[11px] text-muted-foreground">{hint}</p>
+      <p className="text-[12px] text-muted-foreground">{label}</p>
+      <p className="mt-2 text-[22px] font-semibold leading-none tracking-tight tabular-nums">
+        {value}
+      </p>
+      <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p>
     </Link>
   )
 }

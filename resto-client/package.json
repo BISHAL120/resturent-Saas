@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+     "postinstall": "prisma generate",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
@@ -16,7 +17,6 @@
     "test:unit": "node --import tsx --env-file-if-exists=.env --test \"tests/unit/*.test.ts\"",
     "test:coverage": "node --import tsx --env-file-if-exists=.env --test --experimental-test-coverage \"tests/unit/*.test.ts\"",
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm test:db && pnpm build",
-    "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",

@@ -151,9 +151,9 @@ function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "size-9 rounded-full ml-1 grid place-items-center text-[11px] font-medium",
-          "bg-gradient-to-br from-pink-300 to-rose-400 text-white",
-          "ring-1 ring-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "ml-1 grid size-8 place-items-center rounded-full text-[11px] font-medium",
+          "border border-border bg-muted text-foreground",
+          "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         )}
         aria-label="Account menu"
       >

@@ -134,6 +134,165 @@
 }
 
 /* ────────────────────────────────────────────────────────────────────────
+   Admin overview — styling scope only.
+   The `.admin-scope` marker sits on the overview content; the shell and
+   its portals inherit the warm paper tokens while this page is open.
+   ──────────────────────────────────────────────────────────────────────── */
+body:has(.admin-scope) {
+  --background: oklch(0.972 0.006 80);
+  --card: oklch(0.995 0.003 80);
+  --card-foreground: oklch(0.23 0.008 80);
+  --popover: oklch(0.995 0.003 80);
+  --popover-foreground: oklch(0.23 0.008 80);
+  --foreground: oklch(0.23 0.008 80);
+  --muted: oklch(0.945 0.008 80);
+  --muted-foreground: oklch(0.5 0.012 80);
+  --secondary: oklch(0.945 0.008 80);
+  --secondary-foreground: oklch(0.23 0.008 80);
+  --border: oklch(0.9 0.01 80);
+  --input: oklch(0.9 0.01 80);
+  --primary: oklch(0.48 0.09 158);
+  --primary-foreground: oklch(0.985 0.004 158);
+  --ring: oklch(0.48 0.09 158);
+  --accent: oklch(0.93 0.03 80);
+  --accent-foreground: oklch(0.3 0.03 80);
+  --destructive: oklch(0.58 0.16 28);
+  --warning: oklch(0.68 0.12 70);
+  --success: oklch(0.55 0.1 158);
+  --info: oklch(0.55 0.08 230);
+  --chart-1: oklch(0.58 0.1 158);
+  --chart-2: oklch(0.7 0.08 80);
+  --chart-3: oklch(0.65 0.08 30);
+  --chart-4: oklch(0.6 0.06 230);
+  --chart-5: oklch(0.7 0.08 120);
+  --sidebar: oklch(0.985 0.004 80);
+  --sidebar-foreground: oklch(0.23 0.008 80);
+  --sidebar-primary: oklch(0.48 0.09 158);
+  --sidebar-primary-foreground: oklch(0.985 0.004 158);
+  --sidebar-accent: oklch(0.94 0.01 80);
+  --sidebar-accent-foreground: oklch(0.23 0.008 80);
+  --sidebar-border: oklch(0.9 0.01 80);
+  --sidebar-ring: oklch(0.48 0.09 158);
+}
+
+html.dark body:has(.admin-scope) {
+  --background: oklch(0.17 0.006 80);
+  --card: oklch(0.21 0.007 80);
+  --card-foreground: oklch(0.94 0.005 80);
+  --popover: oklch(0.21 0.007 80);
+  --popover-foreground: oklch(0.94 0.005 80);
+  --foreground: oklch(0.94 0.005 80);
+  --muted: oklch(0.25 0.007 80);
+  --muted-foreground: oklch(0.66 0.008 80);
+  --secondary: oklch(0.25 0.007 80);
+  --secondary-foreground: oklch(0.94 0.005 80);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --primary: oklch(0.72 0.1 158);
+  --primary-foreground: oklch(0.16 0.03 158);
+  --ring: oklch(0.72 0.1 158);
+  --accent: oklch(0.27 0.02 80);
+  --accent-foreground: oklch(0.92 0.02 80);
+  --destructive: oklch(0.68 0.16 28);
+  --warning: oklch(0.75 0.12 70);
+  --success: oklch(0.72 0.1 158);
+  --info: oklch(0.68 0.08 230);
+  --chart-1: oklch(0.72 0.1 158);
+  --chart-2: oklch(0.76 0.08 80);
+  --chart-3: oklch(0.7 0.08 30);
+  --chart-4: oklch(0.7 0.06 230);
+  --chart-5: oklch(0.72 0.08 120);
+  --sidebar: oklch(0.18 0.006 80);
+  --sidebar-foreground: oklch(0.94 0.005 80);
+  --sidebar-primary: oklch(0.72 0.1 158);
+  --sidebar-primary-foreground: oklch(0.16 0.03 158);
+  --sidebar-accent: oklch(0.25 0.007 80);
+  --sidebar-accent-foreground: oklch(0.94 0.005 80);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.72 0.1 158);
+}
+
+body:has(.admin-scope) aside {
+  width: 248px;
+  border-color: var(--sidebar-border);
+  background: var(--sidebar);
+}
+
+body:has(.admin-scope) aside > div:first-child {
+  height: 56px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--sidebar-border);
+}
+
+body:has(.admin-scope) aside > div:first-child > div:first-child {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+body:has(.admin-scope) aside > div:first-child > div:nth-child(2) {
+  font-size: 15px;
+}
+
+body:has(.admin-scope) aside > div:first-child > svg {
+  display: none;
+}
+
+body:has(.admin-scope) aside nav {
+  margin-top: 0;
+  padding-top: 16px;
+}
+
+body:has(.admin-scope) aside nav button {
+  min-height: 36px;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-radius: 10px;
+}
+
+body:has(.admin-scope) aside nav button.bg-primary {
+  color: var(--foreground);
+  background: var(--sidebar-accent);
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+
+body:has(.admin-scope) aside nav button.bg-primary svg {
+  color: var(--primary);
+}
+
+body:has(.admin-scope) aside nav button.bg-primary span.bg-primary-foreground\/20 {
+  color: var(--foreground);
+  background: var(--background);
+}
+
+body:has(.admin-scope) aside > div:last-child {
+  display: none;
+}
+
+body:has(.admin-scope) header {
+  height: 56px;
+}
+
+body:has(.admin-scope) header h1,
+body:has(.admin-scope) header h1 + span {
+  display: none;
+}
+
+body:has(.admin-scope) header button {
+  width: 32px;
+  height: 32px;
+}
+
+body:has(.admin-scope) header button[aria-label="Apps"],
+body:has(.admin-scope) header button[aria-label="Notifications"] {
+  display: none;
+}
+
+body:has(.admin-scope) header > div:last-child > div.ml-1 {
+  display: none;
+}
+
+/* ────────────────────────────────────────────────────────────────────────
    Waiter scope — Swiggy-inspired orange theme.
    Applied only inside the waiter area (components/waiter/waiter-shell.tsx)
    so admin / manager / kitchen keep the mint Elera palette.
