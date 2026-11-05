@@ -4,16 +4,13 @@
  * Thin wrapper around `fetch` that:
  *   - Includes `credentials: "include"` so Better Auth's session cookie
  *     is sent on every request
- *   - Unwraps the backend's `{ success, data } | { success: false, error }`
+ *   - Unwraps the Express API's `{ success, data } | { success: false, error }`
  *     envelope and returns `data` on success
  *   - Throws a typed `ApiClientError` on failure (or HTTP non-2xx)
  *
- * Used by the TanStack Query hooks under `components/dashboard/queries/`.
- *
- * For server components we DO NOT use this — we use Better Auth's
- * `auth.api.getSession({ headers })` directly to call the handler
- * functions. That stays server-only because Prisma is in the same
- * process. The `withTenant` guard handles session resolution.
+ * Browser calls stay on the current tenant origin and go through
+ * `app/api/[...path]/route.ts`, which proxies to the Express service. Server
+ * components use `lib/api/express.ts` instead.
  */
 
 // ────────────────────────────────────────────────────────────────────────
@@ -40,7 +37,7 @@ export class ApiClientError extends Error {
 }
 
 // ────────────────────────────────────────────────────────────────────────
-// Envelope shape — mirrors `app/api/_shared/envelope.ts`
+// Envelope shape — mirrors the Express API response envelope
 // ────────────────────────────────────────────────────────────────────────
 
 type OkEnvelope<T> = { success: true; data: T }

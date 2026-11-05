@@ -1,35 +1,42 @@
-import { requireRole } from "@/lib/tenant/server"
+import {
+  redirectForTenantApiError,
+  requireRole,
+} from "@/lib/tenant/server"
 import { Role } from "@/lib/rbac"
-import { prisma } from "@/lib/prisma"
+import { expressGet } from "@/lib/api/express"
 import { AdminRolesTable } from "./admin-roles-table"
 import { InvitationsPanel } from "@/components/admin/invitations-panel"
 import { Badge } from "@/components/ui/badge"
 
+type MemberRow = {
+  id: string
+  userId: string
+  name: string
+  email: string
+  role: string
+  roles: string[]
+  isActive: boolean
+  createdAt: string
+}
+
 export default async function AdminPage() {
   const ctx = await requireRole(Role.Admin)
+  const members = await expressGet<MemberRow[]>("/api/v1/admin/members").catch(
+    (error) => redirectForTenantApiError(error, "/admin/roles"),
+  )
 
-  const members = await prisma.member.findMany({
-    where: { organizationId: ctx.tenant.id },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-        },
-      },
+  const serializedMembers = members.map((member) => ({
+    id: member.id,
+    userId: member.userId,
+    role: member.role,
+    roles: member.roles,
+    isActive: member.isActive,
+    createdAt: member.createdAt,
+    user: {
+      id: member.userId,
+      name: member.name,
+      email: member.email,
     },
-    orderBy: { createdAt: "asc" },
-  })
-
-  const serializedMembers = members.map((m) => ({
-    id: m.id,
-    userId: m.userId,
-    role: m.role,
-    roles: m.roles,
-    isActive: m.isActive,
-    createdAt: m.createdAt.toISOString(),
-    user: m.user,
   }))
 
   return (
