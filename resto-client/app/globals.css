@@ -262,6 +262,14 @@ body {
   }
 }
 
+/* Without JavaScript the IntersectionObserver cannot reveal docs sections. */
+@media (scripting: none) {
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 /* Smooth scrolling for anchor jumps (also helps sidebar nav on /docs). */
 html {
   scroll-behavior: smooth;
