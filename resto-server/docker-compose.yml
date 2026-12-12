@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: resto
+      POSTGRES_PASSWORD: resto
+      POSTGRES_DB: resto
+    ports:
+      - "5434:5432"
+    volumes:
+      - resto_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U resto -d resto"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://resto:resto@postgres:5432/resto
+      ROOT_DOMAIN: localhost:3000
+      BETTER_AUTH_URL: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3000
+      TRUSTED_ORIGINS: http://localhost:3000,http://*.localhost:3000
+      TRUST_PROXY: "true"
+      COOKIE_SECURE: "false"
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  resto_pgdata:

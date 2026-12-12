@@ -1,0 +1,774 @@
+// Restaurant Management Platform — Multi-Tenant SaaS Prisma Schema
+// Authentication & Tenancy Layer (Phase 1)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// BETTER AUTH — identity & multi-tenant membership layer
+// ──────────────────────────────────────────────────────────────────────────
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions      Session[]
+  accounts      Account[]
+  members       Member[]
+  invitations   Invitation[]
+  organizations Organization[]
+
+  @@map("User")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("Session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("Account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("Verification")
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// TENANCY & WORKSPACES
+// ──────────────────────────────────────────────────────────────────────────
+
+enum CurrencyType {
+  USD
+  BDT
+}
+
+enum StatusType {
+  active
+  inactive
+  suspended
+}
+
+model Organization {
+  id              String       @id @default(cuid())
+  name            String
+  slug            String       @unique
+  logo            String?
+  logoUrl         String?
+  primaryColor    String?
+  timezone        String       @default("UTC")
+  defaultCurrency CurrencyType @default(BDT)
+  status          StatusType   @default(active)
+  metadata        Json?
+
+  ownerId String
+  // Restrict (not Cascade): deleting one user must never destroy the whole
+  // tenant, its other members and its subscription. Transfer ownership first.
+  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  // Tenancy relations: owned by the application, not Better Auth.
+  members     Member[]
+  invitations Invitation[]
+
+  // SaaS billing — one row per subscription period
+  subscriptions Subscription[]
+
+  branches         Branch[]
+  menuCategories   MenuCategory[]
+  menuItems        MenuItem[]
+  offers           Offer[]
+  offerRedemptions OfferRedemption[]
+  tables           Table[]
+  tableSessions    TableSession[]
+  orders           Order[]
+  payments         Payment[]
+  serviceRequests  ServiceRequest[]
+  ingredients      Ingredient[]
+  stockMovements   StockMovement[]
+  recipeLines      RecipeLine[]
+  employees        Employee[]
+  customers        Customer[]
+  loyaltyEntries   LoyaltyEntry[]
+  auditLogs        AuditLog[]
+  domainEvents     DomainEvent[]
+  idempotencyKeys  IdempotencyKey[]
+
+  @@index([ownerId])
+  @@map("Organization")
+}
+
+enum RoleType {
+  Admin
+  Manager
+  Waiter
+  Kitchen
+}
+
+model Member {
+  id             String     @id
+  organizationId String
+  userId         String
+  isActive       Boolean    @default(false)
+  roles          RoleType[] @default([])
+  createdAt      DateTime   @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([organizationId])
+  @@index([userId])
+  @@map("Member")
+}
+
+model Invitation {
+  id             String     @id
+  organizationId String
+  email          String
+  roles          RoleType[] @default([])
+  status         String     @default("pending")
+  expiresAt      DateTime
+  inviterId      String
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+  createdAt    DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("Invitation")
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// SAAS BILLING & SUBSCRIPTIONS
+// ──────────────────────────────────────────────────────────────────────────
+
+enum Packages {
+  Starter
+  Growth
+  Pro
+}
+
+enum SubscriptionStatus {
+  trialing
+  active
+  past_due
+  canceled
+  incomplete
+  unpaid
+}
+
+model Subscription {
+  id                   String             @id @default(cuid())
+  plan                 Packages
+  referenceId          String
+  stripeCustomerId     String?
+  stripeSubscriptionId String?            @unique
+  status               SubscriptionStatus @default(incomplete)
+  periodStart          DateTime?
+  periodEnd            DateTime?
+  trialStart           DateTime?
+  trialEnd             DateTime?
+  cancelAtPeriodEnd    Boolean            @default(false)
+  seats                Int?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  organization Organization @relation(fields: [referenceId], references: [id], onDelete: Cascade)
+
+  @@index([referenceId])
+  @@map("Subscription")
+}
+
+
+// ──────────────────────────────────────────────────────────────────────────
+// RESTAURANT DOMAIN
+//
+// Every model below is tenant-owned: organizationId is required, indexed and
+// part of every query. Money is integer minor units; timestamps are UTC.
+// Module ownership is documented in docs/architecture/modules.md.
+// ──────────────────────────────────────────────────────────────────────────
+
+enum OrderChannel {
+  dine_in
+  takeaway
+  delivery
+}
+
+enum OrderStatus {
+  draft
+  submitted
+  accepted
+  preparing
+  ready
+  served
+  completed
+  cancelled
+}
+
+enum PaymentStatus {
+  unpaid
+  partial
+  paid
+  refunded
+}
+
+enum OrderItemStatus {
+  pending
+  preparing
+  ready
+  served
+  cancelled
+}
+
+enum PaymentType {
+  payment
+  refund
+}
+
+enum PaymentMethod {
+  cash
+  card
+  wallet
+}
+
+enum PaymentRecordStatus {
+  captured
+  voided
+}
+
+enum TableStatus {
+  free
+  occupied
+  reserved
+  cleaning
+}
+
+enum TableSessionStatus {
+  open
+  closed
+}
+
+enum ServiceRequestType {
+  water
+  bill
+  assistance
+  cutlery
+}
+
+enum ServiceRequestStatus {
+  open
+  acknowledged
+  resolved
+}
+
+enum StockMovementType {
+  receipt
+  usage
+  waste
+  adjustment
+  returned
+}
+
+enum EmployeeStatus {
+  active
+  inactive
+}
+
+enum OfferType {
+  percent
+  fixed
+}
+
+model Branch {
+  id                 String       @id @default(cuid())
+  organizationId     String
+  name               String
+  timezone           String       @default("UTC")
+  currency           CurrencyType @default(USD)
+  taxRateBps         Int          @default(0)
+  serviceChargeBps   Int          @default(0)
+  acceptingOrders    Boolean      @default(true)
+  etaOverrideMinutes Int?
+  notice             String?
+  noticeUntil        DateTime?
+  status             StatusType   @default(active)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("Branch")
+}
+
+model MenuCategory {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  slug           String
+  position       Int      @default(0)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items        MenuItem[]
+
+  @@unique([organizationId, slug])
+  @@map("MenuCategory")
+}
+
+model MenuItem {
+  id             String    @id @default(cuid())
+  organizationId String
+  categoryId     String
+  name           String
+  description    String?
+  priceMinor     Int
+  station        String    @default("Main")
+  imageUrl       String?
+  available      Boolean   @default(true)
+  soldOutUntil   DateTime?
+  position       Int       @default(0)
+  version        Int       @default(1)
+  modifiers      Json      @default("[]")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  category     MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  orderItems   OrderItem[]
+  recipeLines  RecipeLine[]
+
+  @@index([organizationId, categoryId])
+  @@map("MenuItem")
+}
+
+model Offer {
+  id              String    @id @default(cuid())
+  organizationId  String
+  code            String
+  title           String
+  description     String?
+  type            OfferType
+  value           Int
+  minOrderMinor   Int       @default(0)
+  startsAt        DateTime?
+  endsAt          DateTime?
+  active          Boolean   @default(true)
+  maxRedemptions  Int?
+  redemptionCount Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  redemptions  OfferRedemption[]
+
+  @@unique([organizationId, code])
+  @@map("Offer")
+}
+
+model OfferRedemption {
+  id             String   @id @default(cuid())
+  organizationId String
+  offerId        String
+  orderId        String
+  amountMinor    Int
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  offer        Offer        @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  order        Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, offerId])
+  @@index([organizationId, createdAt])
+  @@map("OfferRedemption")
+}
+
+model Table {
+  id             String      @id @default(cuid())
+  organizationId String
+  branchId       String
+  label          String
+  zone           String      @default("Main")
+  seats          Int         @default(2)
+  status         TableStatus @default(free)
+  position       Int         @default(0)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sessions     TableSession[]
+
+  @@unique([organizationId, label])
+  @@index([organizationId, status])
+  @@map("Table")
+}
+
+model TableSession {
+  id             String             @id @default(cuid())
+  organizationId String
+  tableId        String
+  status         TableSessionStatus @default(open)
+  guestCount     Int                @default(1)
+  openedAt       DateTime           @default(now())
+  closedAt       DateTime?
+  openedById     String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  table        Table        @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  orders       Order[]
+
+  @@index([organizationId, status])
+  @@index([organizationId, tableId])
+  @@map("TableSession")
+}
+
+model Order {
+  id                 String        @id @default(cuid())
+  organizationId     String
+  branchId           String
+  publicReference    String
+  channel            OrderChannel  @default(dine_in)
+  status             OrderStatus   @default(draft)
+  paymentStatus      PaymentStatus @default(unpaid)
+  tableSessionId     String?
+  customerId         String?
+  createdById        String?
+  guestName          String?
+  guestPhone         String?
+  guestTokenHash     String?
+  note               String?
+  subtotalMinor      Int           @default(0)
+  taxMinor           Int           @default(0)
+  serviceChargeMinor Int           @default(0)
+  tipMinor           Int           @default(0)
+  discountMinor      Int           @default(0)
+  totalMinor         Int           @default(0)
+  currency           CurrencyType  @default(USD)
+  placedAt           DateTime      @default(now())
+  acceptedAt         DateTime?
+  readyAt            DateTime?
+  servedAt           DateTime?
+  completedAt        DateTime?
+  cancelledAt        DateTime?
+  cancelReason       String?
+  version            Int           @default(1)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tableSession     TableSession?     @relation(fields: [tableSessionId], references: [id], onDelete: SetNull)
+  items            OrderItem[]
+  payments         Payment[]
+  offerRedemptions OfferRedemption[]
+
+  @@unique([organizationId, publicReference])
+  @@index([organizationId, status, placedAt])
+  @@index([organizationId, tableSessionId])
+  @@index([organizationId, paymentStatus])
+  @@map("Order")
+}
+
+model OrderItem {
+  id                String          @id @default(cuid())
+  organizationId    String
+  orderId           String
+  menuItemId        String?
+  nameSnapshot      String
+  unitPriceMinor    Int
+  quantity          Int
+  lineSubtotalMinor Int
+  lineTaxMinor      Int
+  lineTotalMinor    Int
+  status            OrderItemStatus @default(pending)
+  station           String          @default("Main")
+  notes             String?
+  modifiers         Json            @default("[]")
+  startedAt         DateTime?
+  readyAt           DateTime?
+  servedAt          DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  order    Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([organizationId, station, status])
+  @@map("OrderItem")
+}
+
+model Payment {
+  id              String              @id @default(cuid())
+  organizationId  String
+  orderId         String
+  type            PaymentType
+  method          PaymentMethod
+  amountMinor     Int
+  tipMinor        Int                 @default(0)
+  status          PaymentRecordStatus @default(captured)
+  reference       String
+  parentPaymentId String?
+  createdById     String?
+  createdAt       DateTime            @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  order        Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, reference])
+  @@index([organizationId, orderId])
+  @@index([organizationId, createdAt])
+  @@map("Payment")
+}
+
+model ServiceRequest {
+  id               String               @id @default(cuid())
+  organizationId   String
+  branchId         String
+  tableId          String?
+  tableSessionId   String?
+  orderId          String?
+  type             ServiceRequestType
+  status           ServiceRequestStatus @default(open)
+  note             String?
+  visitorId        String?
+  acknowledgedById String?
+  acknowledgedAt   DateTime?
+  resolvedAt       DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, tableId])
+  @@map("ServiceRequest")
+}
+
+model Ingredient {
+  id               String   @id @default(cuid())
+  organizationId   String
+  name             String
+  sku              String
+  unit             String
+  category         String?
+  reorderLevel     Int      @default(0)
+  quantity         Int      @default(0)
+  costPerUnitMinor Int      @default(0)
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  movements    StockMovement[]
+  recipeLines  RecipeLine[]
+
+  @@unique([organizationId, sku])
+  @@map("Ingredient")
+}
+
+model StockMovement {
+  id             String            @id @default(cuid())
+  organizationId String
+  ingredientId   String
+  delta          Int
+  type           StockMovementType
+  reason         String?
+  orderId        String?
+  createdById    String?
+  createdAt      DateTime          @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient   @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([ingredientId])
+  @@map("StockMovement")
+}
+
+model RecipeLine {
+  id             String @id @default(cuid())
+  organizationId String
+  menuItemId     String
+  ingredientId   String
+  quantity       Int
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  menuItem     MenuItem     @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient   @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  @@unique([menuItemId, ingredientId])
+  @@map("RecipeLine")
+}
+
+model Employee {
+  id              String         @id @default(cuid())
+  organizationId  String
+  userId          String?
+  name            String
+  email           String?
+  phone           String?
+  roleTitle       String
+  employmentType  String         @default("full_time")
+  hourlyRateMinor Int?
+  hiredAt         DateTime       @default(now())
+  status          EmployeeStatus @default(active)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("Employee")
+}
+
+model Customer {
+  id              String    @id @default(cuid())
+  organizationId  String
+  name            String?
+  phone           String?
+  email           String?
+  visitorId       String?
+  notes           String?
+  marketingOptIn  Boolean   @default(false)
+  totalSpentMinor Int       @default(0)
+  visitCount      Int       @default(0)
+  lastVisitAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  loyaltyEntries LoyaltyEntry[]
+
+  @@unique([organizationId, visitorId])
+  @@index([organizationId, phone])
+  @@map("Customer")
+}
+
+model LoyaltyEntry {
+  id             String   @id @default(cuid())
+  organizationId String
+  customerId     String
+  orderId        String?
+  stampsDelta    Int
+  reason         String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer     Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, customerId])
+  @@map("LoyaltyEntry")
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  actorId        String?
+  actorRole      String
+  action         String
+  entityType     String
+  entityId       String
+  beforeJson     Json?
+  afterJson      Json?
+  requestId      String
+  ipHash         String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, entityType, entityId])
+  @@map("AuditLog")
+}
+
+model DomainEvent {
+  id             String    @id @default(cuid())
+  organizationId String
+  type           String
+  aggregateType  String
+  aggregateId    String
+  payload        Json
+  occurredAt     DateTime  @default(now())
+  processedAt    DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, occurredAt])
+  @@index([organizationId, type])
+  @@map("DomainEvent")
+}
+
+model IdempotencyKey {
+  id             String   @id @default(cuid())
+  organizationId String
+  key            String
+  route          String
+  requestHash    String
+  status         String   @default("completed")
+  responseJson   Json
+  createdAt      DateTime @default(now())
+  expiresAt      DateTime
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, key, route])
+  @@index([organizationId, expiresAt])
+  @@map("IdempotencyKey")
+}
