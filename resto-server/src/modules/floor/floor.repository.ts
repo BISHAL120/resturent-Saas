@@ -7,12 +7,25 @@ type Db = Prisma.TransactionClient | typeof prisma
 const branchSelect = {
   id: true,
   name: true,
+  description: true,
+  address: true,
+  phone: true,
+  email: true,
+  logoUrl: true,
+  bannerUrl: true,
+  openingHours: true,
+  socialLinks: true,
   timezone: true,
   currency: true,
   taxRateBps: true,
   serviceChargeBps: true,
   acceptingOrders: true,
   etaOverrideMinutes: true,
+  deliveryEnabled: true,
+  deliveryFeeMinor: true,
+  deliveryFreeAboveMinor: true,
+  deliveryMinOrderMinor: true,
+  deliveryEtaMinutes: true,
   notice: true,
   noticeUntil: true,
 } as const
@@ -53,11 +66,24 @@ export async function updateBranch(
   branchId: string,
   data: {
     name?: string
+    description?: string | null
+    address?: string | null
+    phone?: string | null
+    email?: string | null
+    logoUrl?: string | null
+    bannerUrl?: string | null
+    openingHours?: Prisma.InputJsonValue
+    socialLinks?: Prisma.InputJsonValue
     timezone?: string
     taxRateBps?: number
     serviceChargeBps?: number
     acceptingOrders?: boolean
     etaOverrideMinutes?: number | null
+    deliveryEnabled?: boolean
+    deliveryFeeMinor?: number
+    deliveryFreeAboveMinor?: number | null
+    deliveryMinOrderMinor?: number
+    deliveryEtaMinutes?: number | null
     notice?: string | null
     noticeUntil?: Date | null
   },
@@ -125,6 +151,15 @@ export function findDefaultBranch(organizationId: string) {
     where: { organizationId },
     orderBy: { createdAt: "asc" },
     select: { id: true },
+  })
+}
+
+/** Full profile of the workspace's default (oldest) branch. */
+export function findDefaultBranchProfile(organizationId: string) {
+  return prisma.branch.findFirst({
+    where: { organizationId },
+    orderBy: { createdAt: "asc" },
+    select: branchSelect,
   })
 }
 

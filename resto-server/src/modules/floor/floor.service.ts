@@ -12,6 +12,12 @@ import type { ApiContext } from "@/lib/platform/auth"
 import { AppError } from "@/lib/platform/errors"
 
 import {
+  normalizeOpeningHours,
+  normalizeSocialLinks,
+  type OpeningHours,
+  type SocialLinks,
+} from "./branch-profile"
+import {
   closeSession,
   createSession,
   createTable,
@@ -19,6 +25,7 @@ import {
   deleteTable,
   findBranch,
   findDefaultBranch,
+  findDefaultBranchProfile,
   findOpenSession,
   findTable,
   findTableBasic,
@@ -34,14 +41,37 @@ import { canSeat, canTransfer } from "./floor.rules"
 export type BranchDto = {
   id: string
   name: string
+  description: string | null
+  address: string | null
+  phone: string | null
+  email: string | null
+  logoUrl: string | null
+  bannerUrl: string | null
+  openingHours: OpeningHours
+  socialLinks: SocialLinks
   timezone: string
   currency: string
   taxRateBps: number
   serviceChargeBps: number
   acceptingOrders: boolean
   etaOverrideMinutes: number | null
+  deliveryEnabled: boolean
+  deliveryFeeMinor: number
+  deliveryFreeAboveMinor: number | null
+  deliveryMinOrderMinor: number
+  deliveryEtaMinutes: number | null
   notice: string | null
   noticeUntil: Date | null
+}
+
+type BranchRow = NonNullable<Awaited<ReturnType<typeof findBranch>>>
+
+function toBranchDto(row: BranchRow): BranchDto {
+  return {
+    ...row,
+    openingHours: normalizeOpeningHours(row.openingHours),
+    socialLinks: normalizeSocialLinks(row.socialLinks),
+  }
 }
 
 export type SessionDto = {
@@ -103,7 +133,8 @@ function toTableDto(table: {
 }
 
 export async function getBranches(ctx: ApiContext): Promise<BranchDto[]> {
-  return listBranches(ctx.tenant.id)
+  const rows = await listBranches(ctx.tenant.id)
+  return rows.map(toBranchDto)
 }
 
 export async function editBranch(
@@ -111,11 +142,24 @@ export async function editBranch(
   branchId: string,
   input: {
     name?: string
+    description?: string | null
+    address?: string | null
+    phone?: string | null
+    email?: string | null
+    logoUrl?: string | null
+    bannerUrl?: string | null
+    openingHours?: OpeningHours
+    socialLinks?: SocialLinks
     timezone?: string
     taxRateBps?: number
     serviceChargeBps?: number
     acceptingOrders?: boolean
     etaOverrideMinutes?: number | null
+    deliveryEnabled?: boolean
+    deliveryFeeMinor?: number
+    deliveryFreeAboveMinor?: number | null
+    deliveryMinOrderMinor?: number
+    deliveryEtaMinutes?: number | null
     notice?: string | null
     noticeUntil?: string | null
   },
@@ -137,10 +181,18 @@ export async function editBranch(
     noticeUntil = parsed
   }
 
+  const { openingHours, socialLinks, ...rest } = input
+
   return transact(async (tx) => {
     const updated = await updateBranch(ctx.tenant.id, branchId, {
-      ...input,
+      ...rest,
       noticeUntil,
+      ...(openingHours !== undefined
+        ? { openingHours: openingHours as Prisma.InputJsonValue }
+        : {}),
+      ...(socialLinks !== undefined
+        ? { socialLinks: socialLinks as Prisma.InputJsonValue }
+        : {}),
     })
     if (!updated) throw new AppError("NOT_FOUND", "Branch not found.")
 
@@ -152,7 +204,7 @@ export async function editBranch(
       before: existing,
       after: updated,
     })
-    return updated
+    return toBranchDto(updated)
   })
 }
 
@@ -165,6 +217,17 @@ export async function defaultBranchFor(
     throw new AppError("STATE_CONFLICT", "The restaurant has no branch configured.")
   }
   return branch
+}
+
+/** Full storefront profile of the default branch. */
+export async function defaultBranchProfileFor(
+  organizationId: string,
+): Promise<BranchDto> {
+  const branch = await findDefaultBranchProfile(organizationId)
+  if (!branch) {
+    throw new AppError("STATE_CONFLICT", "The restaurant has no branch configured.")
+  }
+  return toBranchDto(branch)
 }
 
 /**
@@ -218,7 +281,7 @@ export async function getOperations(ctx: ApiContext): Promise<BranchDto> {
   const branches = await listBranches(ctx.tenant.id)
   const branch = branches[0]
   if (!branch) throw new AppError("NOT_FOUND", "No branch configured.")
-  return branch
+  return toBranchDto(branch)
 }
 
 export async function updateOperations(

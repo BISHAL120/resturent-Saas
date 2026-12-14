@@ -2,6 +2,7 @@ export {
   addTable,
   clearTable,
   defaultBranchFor,
+  defaultBranchProfileFor,
   ensureGuestSession,
   editBranch,
   editTable,
@@ -17,6 +18,18 @@ export {
   type SessionDto,
   type TableDto,
 } from "./floor.service"
+export {
+  DAY_KEYS,
+  dayHoursSchema,
+  normalizeOpeningHours,
+  normalizeSocialLinks,
+  openingHoursSchema,
+  socialLinksSchema,
+  type DayHours,
+  type DayKey,
+  type OpeningHours,
+  type SocialLinks,
+} from "./branch-profile"
 export {
   branchParams,
   contracts,
