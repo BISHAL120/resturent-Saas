@@ -85,7 +85,37 @@ business route or seed script in this repository.
 | `pnpm test` | Frontend unit tests |
 | `pnpm test:coverage` | Unit tests with coverage |
 | `pnpm test:e2e` | Playwright docs/UI flow tests |
+| `pnpm test:e2e:install` | Install the Chromium build used by Playwright |
 | `pnpm verify` | typecheck + lint + unit tests + build |
+
+## Guest ordering end-to-end test
+
+`tests/e2e/guest-ordering.spec.ts` drives the full journey: storefront → cart →
+checkout → tracking, then a manager accepts the order and the kitchen marks it
+ready. It is opt-in (`E2E_ORDERING=1`) because it needs the seeded demo tenant
+and the Express API running.
+
+```bash
+# terminal 1 — database + API on :4000
+cd ../resto-server
+pnpm db:deploy
+pnpm db:seed
+# Playwright serves the client on :3100, so tenant hosts are *.localhost:3100.
+NODE_ENV=development ROOT_DOMAIN=localhost:3100 \
+  BETTER_AUTH_URL=http://localhost:3100 pnpm dev
+
+# terminal 2 — install Chromium once, then run the journey
+cd ../resto-client
+pnpm test:e2e:install
+E2E_ORDERING=1 pnpm test:e2e
+```
+
+Playwright starts the client on `http://localhost:3100` and reaches the demo
+tenant at `http://demo.localhost:3100`. The client's `EXPRESS_API_URL` must point
+at the running API (default `http://localhost:4000`). The API's `ROOT_DOMAIN`
+must match the Playwright port or it will not resolve the `demo` tenant. Without
+`E2E_ORDERING=1` this spec is skipped and the docs suite still runs.
+
 
 ## Environment
 
