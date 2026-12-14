@@ -28,7 +28,6 @@ import {
 import {
   EleraCard,
   EleraShell,
-  TileIcon,
 } from "@/components/dashboard/elera-shell"
 import {
   DASHBOARD_NAV,
@@ -40,6 +39,7 @@ import {
   useSignOut,
   useUser,
 } from "@/lib/auth-context"
+import { NotificationBell } from "@/components/staff/notification-bell"
 
 import { cn } from "@/lib/utils"
 
@@ -85,6 +85,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       pageSubtitle={activeOrg?.name ? `Active tenant · ${activeOrg.name}` : undefined}
       topRightSlot={
         <>
+          <NotificationBell />
           <ThemeToggle
             resolved={resolvedTheme ?? "light"}
             onToggle={() =>
