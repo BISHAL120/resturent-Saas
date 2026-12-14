@@ -44,5 +44,11 @@ export const refundPaymentController: Controller<
   z.infer<typeof refundBody>,
   unknown,
   z.infer<typeof paymentParams>
-> = async ({ ctx, params, body, requestId }) =>
-  refundPayment(ctx, params.paymentId, body, requestId)
+> = async ({ ctx, params, body, request, requestId }) =>
+  refundPayment(
+    ctx,
+    params.paymentId,
+    body,
+    request.get("idempotency-key")?.trim(),
+    requestId,
+  )

@@ -32,7 +32,7 @@ export function createPayment(
     organizationId: string
     orderId: string
     type: "payment" | "refund"
-    method: "cash" | "card" | "wallet"
+    method: "cash" | "card" | "wallet" | "online"
     amountMinor: number
     tipMinor?: number
     reference: string
@@ -106,11 +106,17 @@ export async function sumsForOrder(
 }
 
 export async function refundedForPayment(
+  organizationId: string,
   paymentId: string,
   db: Prisma.TransactionClient | typeof prisma = prisma,
 ) {
   const result = await db.payment.aggregate({
-    where: { parentPaymentId: paymentId, type: "refund", status: "captured" },
+    where: {
+      organizationId,
+      parentPaymentId: paymentId,
+      type: "refund",
+      status: "captured",
+    },
     _sum: { amountMinor: true },
   })
   return result._sum.amountMinor ?? 0

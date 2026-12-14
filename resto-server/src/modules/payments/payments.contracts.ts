@@ -124,7 +124,14 @@ export const refundContract = {
     "NOT_FOUND",
     "STATE_CONFLICT",
     "TENANT_NOT_FOUND",
+    "IDEMPOTENCY_CONFLICT",
   ] as const,
+  doc: {
+    headers: {
+      "Idempotency-Key": "optional; when supplied, replay returns the original refund",
+    },
+    body: { amountMinor: 1200, reason: "Customer complaint" },
+  },
 }
 
 export const contracts = [
