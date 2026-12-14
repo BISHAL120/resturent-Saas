@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { apiFetch } from "@/lib/api/client"
+import { usePollingInterval } from "@/lib/realtime/store"
 
 export type WaiterTable = {
   id: string
@@ -96,19 +97,21 @@ export const waiterKeys = {
 }
 
 export function useWaiterFloor() {
+  const interval = usePollingInterval(10_000)
   return useQuery({
     queryKey: waiterKeys.floor,
     queryFn: () => apiFetch<WaiterTable[]>("/api/v1/waiter/floor"),
-    refetchInterval: 10_000,
+    refetchInterval: interval,
     staleTime: 0,
   })
 }
 
 export function useWaiterTable(tableId: string) {
+  const interval = usePollingInterval(10_000)
   return useQuery({
     queryKey: waiterKeys.table(tableId),
     queryFn: () => apiFetch<WaiterTable>("/api/v1/waiter/tables/" + tableId),
-    refetchInterval: 10_000,
+    refetchInterval: interval,
     staleTime: 0,
   })
 }
@@ -122,6 +125,7 @@ export function useWaiterMenu() {
 }
 
 export function useSessionOrders(sessionId: string | null | undefined) {
+  const interval = usePollingInterval(10_000)
   return useQuery({
     queryKey: waiterKeys.sessionOrders(sessionId ?? "none"),
     queryFn: () =>
@@ -129,16 +133,17 @@ export function useSessionOrders(sessionId: string | null | undefined) {
         "/api/v1/waiter/orders?tableSessionId=" + sessionId + "&limit=50",
       ),
     enabled: Boolean(sessionId),
-    refetchInterval: 10_000,
+    refetchInterval: interval,
     staleTime: 0,
   })
 }
 
 export function useOrderPayments(orderId: string) {
+  const interval = usePollingInterval(15_000)
   return useQuery({
     queryKey: waiterKeys.payments(orderId),
     queryFn: () => apiFetch<OrderPayments>("/api/v1/waiter/orders/" + orderId + "/payments"),
-    refetchInterval: 15_000,
+    refetchInterval: interval,
     staleTime: 0,
   })
 }

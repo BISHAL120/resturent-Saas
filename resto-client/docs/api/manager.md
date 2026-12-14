@@ -1,6 +1,6 @@
 # Manager API
 
-Generated from route contracts. Do not edit by hand - run pnpm docs:api.
+Generated from route contracts. Do not edit by hand - run `pnpm docs:api`.
 
 All responses use the envelope documented in [README.md](README.md).
 
@@ -38,7 +38,6 @@ Read the workspace audit feed for service oversight.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -64,7 +63,6 @@ Read the floor: tables, status and open sessions.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -98,7 +96,6 @@ Close a table session and free the table.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -139,7 +136,6 @@ Move an open session to another free table.
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -165,7 +161,6 @@ List the menu with availability for floor/kitchen oversight.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -206,7 +201,6 @@ Toggle an item's availability during service.
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -232,7 +226,6 @@ Read service controls: accepting orders, ETA override and notice.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -268,7 +261,6 @@ Update service controls during service.
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -303,7 +295,6 @@ List orders with optional status/session filters.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -336,7 +327,6 @@ Read any order in the workspace.
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -370,7 +360,6 @@ Accept a submitted order so the kitchen can start it.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -411,7 +400,6 @@ Cancel an order that is not yet served.
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -446,7 +434,6 @@ List captured payments and refunds.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -480,7 +467,6 @@ Monitor guest calls across the floor.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -514,7 +500,6 @@ Acknowledge a guest call as the manager.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -548,4 +533,3 @@ Resolve a guest call as the manager.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |

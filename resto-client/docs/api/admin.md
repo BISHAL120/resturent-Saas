@@ -1,6 +1,6 @@
 # Admin API
 
-Generated from route contracts. Do not edit by hand - run pnpm docs:api.
+Generated from route contracts. Do not edit by hand - run `pnpm docs:api`.
 
 All responses use the envelope documented in [README.md](README.md).
 
@@ -38,7 +38,6 @@ Read the workspace audit trail with filters.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -63,7 +62,6 @@ Read the workspace subscription plan, status and period.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -88,17 +86,16 @@ List the workspace's branches.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
 ### PATCH /api/v1/admin/branches/[branchId]
 
-Update branch identity, tax/service rates and service notice.
+Update a branch profile (contact, hours, links), tax/service rates and service notice.
 
 | Property | Value |
 |---|---|
-| Auth | Admin |
+| Auth | Admin or Manager |
 | Success status | 200 |
 | Rate limit | default |
 
@@ -113,6 +110,14 @@ Update branch identity, tax/service rates and service notice.
 | field | type | required | constraints |
 |---|---|---|---|
 | name | string | no | min 1, max 100 |
+| description | string / null | no |  |
+| address | string / null | no |  |
+| phone | string / null | no |  |
+| email | string / null | no |  |
+| logoUrl | string / null | no |  |
+| bannerUrl | string / null | no |  |
+| openingHours | object | no |  |
+| socialLinks | object | no |  |
 | timezone | string | no | min 1, max 100 |
 | taxRateBps | integer | no | min 0, max 10000 |
 | serviceChargeBps | integer | no | min 0, max 10000 |
@@ -123,11 +128,11 @@ Update branch identity, tax/service rates and service notice.
 
 **Example request**
 
-    {"name":"Acme Bistro - Main","taxRateBps":825,"serviceChargeBps":1000,"acceptingOrders":true,"notice":"Kitchen closes at 22:30"}
+    {"name":"Acme Bistro - Main","description":"Seasonal neighbourhood bistro.","address":"12 Main Street, Springfield","phone":"+15550100","email":"hello@acme.test","openingHours":{"mon":{"open":"09:00","close":"22:00"}},"socialLinks":{"instagram":"https://instagram.com/acme"},"taxRateBps":825,"serviceChargeBps":1000,"acceptingOrders":true,"notice":"Kitchen closes at 22:30"}
 
 **Success response**
 
-    {"success":true,"data":{"id":"br_01HX","name":"Acme Bistro - Main","timezone":"America/Los_Angeles","currency":"USD","taxRateBps":825,"serviceChargeBps":1000,"acceptingOrders":true,"etaOverrideMinutes":null,"notice":"Kitchen closes at 22:30","noticeUntil":null}}
+    {"success":true,"data":{"id":"br_01HX","name":"Acme Bistro - Main","description":"Seasonal neighbourhood bistro.","address":"12 Main Street, Springfield","phone":"+15550100","email":"hello@acme.test","logoUrl":null,"bannerUrl":null,"openingHours":{"mon":{"open":"09:00","close":"22:00"}},"socialLinks":{"instagram":"https://instagram.com/acme"},"timezone":"America/Los_Angeles","currency":"USD","taxRateBps":825,"serviceChargeBps":1000,"acceptingOrders":true,"etaOverrideMinutes":null,"notice":"Kitchen closes at 22:30","noticeUntil":null}}
 
 **Errors**
 
@@ -138,7 +143,6 @@ Update branch identity, tax/service rates and service notice.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -171,7 +175,6 @@ List or search customers by name, phone or email.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -203,7 +206,6 @@ Read one customer with history totals.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -246,7 +248,6 @@ Update customer contact details, notes or consent.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -271,7 +272,6 @@ List employee records.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -309,7 +309,6 @@ Create an employee record (HR only; panel access is via members).
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -341,7 +340,6 @@ Delete an employee record.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -387,7 +385,101 @@ Update an employee record.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/exports/customers
+
+Download the customer list as CSV (up to 5000 records).
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Success response**
+
+    "customer_id,name,phone,email,visits,total_spent_minor,...\r\ncus_01HX,Ayesha,+8801700000001,ayesha@example.com,6,48200,...\r\n"
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/exports/orders
+
+Download orders as CSV for a date range (all matching records, up to 5000).
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Headers**
+
+| header | requirement |
+|---|---|
+| Accept | text/csv |
+
+**Query parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| from | string | no | min 1 |
+| to | string | no | min 1 |
+
+**Success response**
+
+    "reference,placed_at,status,channel,table,guest_name,...\r\nORD-4F2A9C,2026-01-01T12:00:00.000Z,completed,takeaway,,A Guest,...\r\n"
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/exports/sales
+
+Download daily sales as CSV for a date range.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Query parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| from | string | no | min 1 |
+| to | string | no | min 1 |
+
+**Success response**
+
+    "date,orders,gross_minor\r\n2026-01-01,12,24500\r\n"
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 
 ---
 
@@ -420,7 +512,6 @@ Sales, tax, tips, discounts and payment method mix for a range.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -445,7 +536,6 @@ List ingredients with stock levels and low-stock flags.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -484,7 +574,6 @@ Create an ingredient.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 409 | DUPLICATE | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -528,7 +617,6 @@ Update ingredient details, reorder level or active flag.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -569,7 +657,6 @@ Record a stock movement (receipt, waste, adjustment, return).
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -594,7 +681,6 @@ Ingredients at or below their reorder level.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -628,7 +714,6 @@ List stock movements, newest first.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -653,13 +738,12 @@ List pending workspace invitations.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
 ### POST /api/v1/admin/invitations
 
-Invite a teammate by email (role assigned after acceptance).
+Invite a teammate by email and assign their roles.
 
 | Property | Value |
 |---|---|
@@ -672,10 +756,15 @@ Invite a teammate by email (role assigned after acceptance).
 | field | type | required | constraints |
 |---|---|---|---|
 | email | string | yes | max 200 |
+| roles | array<enum(Admin, Manager, Waiter, Kitchen)> | yes | min items 1, max items 4 |
+
+**Example request**
+
+    {"email":"sara@acme.test","roles":["Manager"]}
 
 **Success response**
 
-    {"success":true,"data":{}}
+    {"success":true,"data":{"id":"inv_01HX","email":"sara@acme.test","roles":["Manager"],"status":"pending","expiresAt":"2026-01-08T00:00:00.000Z","createdAt":"2026-01-01T00:00:00.000Z"}}
 
 **Errors**
 
@@ -685,8 +774,8 @@ Invite a teammate by email (role assigned after acceptance).
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 409 | DUPLICATE | see [error catalogue](../errors.md) |
+| 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -718,7 +807,6 @@ Revoke a pending invitation.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -743,7 +831,6 @@ Read the kitchen queue as a monitor (no transitions).
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -759,7 +846,7 @@ List workspace members with their roles.
 
 **Success response**
 
-    {"success":true,"data":[{"id":"mem_01HX","userId":"usr_01HX","name":"Riley Davis","email":"riley@acme.test","role":"owner","roles":["Admin"],"isActive":true,"createdAt":"2026-01-01T00:00:00.000Z"}]}
+    {"success":true,"data":[{"id":"mem_01HX","userId":"usr_01HX","name":"Riley Davis","email":"riley@acme.test","role":"admin","roles":["Admin"],"isActive":true,"createdAt":"2026-01-01T00:00:00.000Z"}]}
 
 **Errors**
 
@@ -768,7 +855,6 @@ List workspace members with their roles.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -813,7 +899,6 @@ Replace a member's roles or activation (last-admin protected).
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -838,7 +923,6 @@ Read the full menu: categories with items, including unavailable ones.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -872,7 +956,6 @@ Create a menu category (slug is derived from the name).
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 409 | DUPLICATE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -905,7 +988,6 @@ Delete an empty category; categories with items are rejected.
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -946,7 +1028,6 @@ Rename, reorder or (de)activate a category.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -970,6 +1051,7 @@ Create a menu item in one of the workspace's categories.
 | priceMinor | integer | yes | min 0, max 10000000 |
 | station | string | no | min 1, max 40 |
 | available | boolean | no |  |
+| featured | boolean | no |  |
 | position | integer | no | min 0, max 9999 |
 
 **Success response**
@@ -985,7 +1067,6 @@ Create a menu item in one of the workspace's categories.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1017,7 +1098,6 @@ Delete a menu item.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1047,6 +1127,7 @@ Update a menu item's details, price, station or category.
 | priceMinor | integer | no | min 0, max 10000000 |
 | station | string | no | min 1, max 40 |
 | available | boolean | no |  |
+| featured | boolean | no |  |
 | position | integer | no | min 0, max 9999 |
 
 **Success response**
@@ -1062,7 +1143,6 @@ Update a menu item's details, price, station or category.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1102,7 +1182,6 @@ Mark an item available or sold out (optionally until a time).
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1134,7 +1213,6 @@ Read a menu item's recipe lines.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1173,7 +1251,6 @@ Replace a menu item's recipe (empty lines clears it).
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1198,7 +1275,6 @@ List offers with redemption counts.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1240,7 +1316,6 @@ Create an offer (code is unique per workspace).
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 409 | DUPLICATE | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1272,7 +1347,6 @@ Delete an offer (past redemptions keep their snapshot amount).
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1320,7 +1394,6 @@ Update an offer's window, value or limits.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1354,7 +1427,6 @@ List every order in the workspace.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1386,7 +1458,6 @@ Read any order in the workspace.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1426,7 +1497,6 @@ Cancel an order on behalf of the restaurant.
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1460,7 +1530,6 @@ List captured payments and refunds.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1501,7 +1570,6 @@ Refund part or all of a captured payment (Admin only).
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1534,7 +1602,6 @@ Best-selling menu items by quantity and revenue.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1567,7 +1634,213 @@ Daily order counts and gross sales for a range.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/reservations
+
+List reservations with optional status and date range filters.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Query parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| status | enum(pending, confirmed, seated, completed, cancelled, no_show) | no |  |
+| from | string | no | min 1 |
+| to | string | no | min 1 |
+| limit | integer | no | min 1, max 200 |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+
+---
+
+### POST /api/v1/admin/reservations/[reservationId]/cancel
+
+Cancel a reservation with a reason, releasing its table.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| reservationId | string | yes | min 1, max 64 |
+
+**Request body** (application/json)
+
+| field | type | required | constraints |
+|---|---|---|---|
+| reason | string | yes | min 3, max 500 |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+
+---
+
+### POST /api/v1/admin/reservations/[reservationId]/confirm
+
+Confirm a pending reservation and hold its table.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| reservationId | string | yes | min 1, max 64 |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+
+---
+
+### POST /api/v1/admin/reservations/[reservationId]/seat
+
+Seat a reservation, opening the table session.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| reservationId | string | yes | min 1, max 64 |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/reviews
+
+List guest reviews, including hidden ones.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Query parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| status | enum(visible, hidden) | no |  |
+| limit | integer | no | min 1, max 100 |
+| cursor | string | no | min 1 |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+
+---
+
+### PATCH /api/v1/admin/reviews/[reviewId]
+
+Hide or unhide a guest review on the storefront.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| reviewId | string | yes | min 1, max 64 |
+
+**Request body** (application/json)
+
+| field | type | required | constraints |
+|---|---|---|---|
+| status | enum(visible, hidden) | yes |  |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1600,7 +1873,6 @@ Monitor guest calls across the workspace.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1633,7 +1905,6 @@ Acknowledge a guest call as the admin.
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1666,7 +1937,6 @@ Resolve a guest call as the admin.
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1691,7 +1961,6 @@ Read the current workspace settings.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1729,7 +1998,158 @@ Update workspace name, timezone and default currency.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/shifts
+
+List scheduled shifts for a date range, optionally for one employee.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Query parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| from | string | no | min 1 |
+| to | string | no | min 1 |
+| employeeId | string | no | min 1, max 64 |
+
+**Success response**
+
+    {"success":true,"data":[{"id":"sh_01HX","employeeId":"emp_01HX","employeeName":"Ayesha Rahman","startsAt":"2026-01-01T17:00:00.000Z","endsAt":"2026-01-02T01:00:00.000Z","roleTitle":"Waiter","station":"Floor","zone":"Main","notes":null,"status":"scheduled"}]}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+
+---
+
+### POST /api/v1/admin/shifts
+
+Schedule a shift for an employee.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 201 |
+| Rate limit | default |
+
+**Request body** (application/json)
+
+| field | type | required | constraints |
+|---|---|---|---|
+| employeeId | string | yes | min 1, max 64 |
+| startsAt | string | yes | min 1, max 64 |
+| endsAt | string | yes | min 1, max 64 |
+| roleTitle | string | no | max 60 |
+| station | string | no | max 60 |
+| zone | string | no | max 60 |
+| notes | string | no | max 500 |
+
+**Example request**
+
+    {"employeeId":"emp_01HX","startsAt":"2026-01-01T17:00:00.000Z","endsAt":"2026-01-02T01:00:00.000Z","roleTitle":"Waiter","station":"Floor"}
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+
+---
+
+### DELETE /api/v1/admin/shifts/[shiftId]
+
+Delete a shift.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| shiftId | string | yes | min 1, max 64 |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+
+---
+
+### PATCH /api/v1/admin/shifts/[shiftId]
+
+Reschedule or update a shift.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| shiftId | string | yes | min 1, max 64 |
+
+**Request body** (application/json)
+
+| field | type | required | constraints |
+|---|---|---|---|
+| startsAt | string | no | min 1, max 64 |
+| endsAt | string | no | min 1, max 64 |
+| roleTitle | string / null | no |  |
+| station | string / null | no |  |
+| zone | string / null | no |  |
+| notes | string / null | no |  |
+| status | enum(scheduled, completed, cancelled) | no |  |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1754,7 +2174,6 @@ List tables with their open session, if any.
 | 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1791,7 +2210,6 @@ Create a table on the floor plan.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 409 | DUPLICATE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1824,7 +2242,6 @@ Delete a table; tables with an open session are rejected.
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1867,4 +2284,3 @@ Rename, resize or move a table on the floor plan.
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | DUPLICATE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
