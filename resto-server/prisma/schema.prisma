@@ -132,15 +132,20 @@ model Organization {
   offerRedemptions OfferRedemption[]
   tables           Table[]
   tableSessions    TableSession[]
+  reservations     Reservation[]
   orders           Order[]
   payments         Payment[]
+  paymentAttempts  PaymentAttempt[]
   serviceRequests  ServiceRequest[]
   ingredients      Ingredient[]
   stockMovements   StockMovement[]
   recipeLines      RecipeLine[]
   employees        Employee[]
+  shifts           Shift[]
   customers        Customer[]
   loyaltyEntries   LoyaltyEntry[]
+  reviews          Review[]
+  notifications    Notification[]
   auditLogs        AuditLog[]
   domainEvents     DomainEvent[]
   idempotencyKeys  IdempotencyKey[]
@@ -265,6 +270,17 @@ enum PaymentStatus {
   refunded
 }
 
+// Delivery fulfilment state, separate from the kitchen OrderStatus. A delivery
+// order stays `ready` while out for delivery and becomes `completed` once
+// delivered, so dine-in/takeaway transitions and the KDS are untouched.
+enum DeliveryStatus {
+  pending
+  assigned
+  out_for_delivery
+  delivered
+  failed
+}
+
 enum OrderItemStatus {
   pending
   preparing
@@ -282,6 +298,16 @@ enum PaymentMethod {
   cash
   card
   wallet
+  online
+}
+
+enum PaymentAttemptStatus {
+  pending
+  paid
+  failed
+  cancelled
+  refunded
+  pending_review
 }
 
 enum PaymentRecordStatus {
@@ -299,6 +325,15 @@ enum TableStatus {
 enum TableSessionStatus {
   open
   closed
+}
+
+enum ReservationStatus {
+  pending
+  confirmed
+  seated
+  completed
+  cancelled
+  no_show
 }
 
 enum ServiceRequestType {
@@ -327,15 +362,35 @@ enum EmployeeStatus {
   inactive
 }
 
+enum ShiftStatus {
+  scheduled
+  completed
+  cancelled
+}
+
 enum OfferType {
   percent
   fixed
+}
+
+// Guest reviews are moderated: only `visible` rows appear on the storefront.
+enum ReviewStatus {
+  visible
+  hidden
 }
 
 model Branch {
   id                 String       @id @default(cuid())
   organizationId     String
   name               String
+  description        String?
+  address            String?
+  phone              String?
+  email              String?
+  logoUrl            String?
+  bannerUrl          String?
+  openingHours       Json         @default("{}")
+  socialLinks        Json         @default("{}")
   timezone           String       @default("UTC")
   currency           CurrencyType @default(USD)
   taxRateBps         Int          @default(0)
@@ -344,11 +399,20 @@ model Branch {
   etaOverrideMinutes Int?
   notice             String?
   noticeUntil        DateTime?
-  status             StatusType   @default(active)
+  // Delivery is opt-in per branch. Fees are integer minor units; the fee is
+  // waived when the food subtotal reaches deliveryFreeAboveMinor (when set).
+  deliveryEnabled        Boolean   @default(false)
+  deliveryFeeMinor       Int       @default(0)
+  deliveryFreeAboveMinor Int?
+  deliveryMinOrderMinor  Int       @default(0)
+  deliveryEtaMinutes     Int?
+  status                 StatusType @default(active)
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  reviews      Review[]
+  reservations Reservation[]
 
   @@index([organizationId])
   @@map("Branch")
@@ -381,6 +445,7 @@ model MenuItem {
   station        String    @default("Main")
   imageUrl       String?
   available      Boolean   @default(true)
+  featured       Boolean   @default(false)
   soldOutUntil   DateTime?
   position       Int       @default(0)
   version        Int       @default(1)
@@ -447,11 +512,17 @@ model Table {
   seats          Int         @default(2)
   status         TableStatus @default(free)
   position       Int         @default(0)
+  // Printed QR tokens are signed over this version; rotating bumps it and
+  // invalidates every previously printed code. qrRevokedAt disables the
+  // current token without changing its version.
+  qrTokenVersion Int         @default(1)
+  qrRevokedAt    DateTime?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
-  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   sessions     TableSession[]
+  reservations Reservation[]
 
   @@unique([organizationId, label])
   @@index([organizationId, status])
@@ -473,10 +544,46 @@ model TableSession {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   table        Table        @relation(fields: [tableId], references: [id], onDelete: Cascade)
   orders       Order[]
+  reservations Reservation[]
 
   @@index([organizationId, status])
   @@index([organizationId, tableId])
   @@map("TableSession")
+}
+
+model Reservation {
+  id              String            @id @default(cuid())
+  organizationId  String
+  branchId        String
+  tableId         String?
+  tableSessionId  String?
+  visitorId       String?
+  guestName       String
+  guestPhone      String
+  guestEmail      String?
+  partySize       Int
+  reservationAt   DateTime
+  durationMinutes Int               @default(90)
+  status          ReservationStatus @default(pending)
+  note            String?
+  source          String            @default("web")
+  createdById     String?
+  confirmedAt     DateTime?
+  seatedAt        DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  table        Table?        @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  tableSession TableSession? @relation(fields: [tableSessionId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, reservationAt, status])
+  @@index([organizationId, tableId, reservationAt])
+  @@index([organizationId, visitorId])
+  @@map("Reservation")
 }
 
 model Order {
@@ -499,8 +606,18 @@ model Order {
   serviceChargeMinor Int           @default(0)
   tipMinor           Int           @default(0)
   discountMinor      Int           @default(0)
+  deliveryFeeMinor   Int           @default(0)
   totalMinor         Int           @default(0)
   currency           CurrencyType  @default(USD)
+  // Delivery fulfilment. Address shape: line1, line2?, area, city, postcode?,
+  // landmark?. The fee is snapshotted here so receipts never reprice.
+  deliveryAddress          Json?
+  deliveryInstructions     String?
+  deliveryStatus           DeliveryStatus?
+  deliveryAssigneeName     String?
+  deliveryAssignedAt       DateTime?
+  deliveryOutForDeliveryAt DateTime?
+  deliveryDeliveredAt      DateTime?
   placedAt           DateTime      @default(now())
   acceptedAt         DateTime?
   readyAt            DateTime?
@@ -514,14 +631,18 @@ model Order {
 
   organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   tableSession     TableSession?     @relation(fields: [tableSessionId], references: [id], onDelete: SetNull)
+  customer         Customer?         @relation(fields: [customerId], references: [id], onDelete: SetNull)
   items            OrderItem[]
   payments         Payment[]
+  paymentAttempts  PaymentAttempt[]
   offerRedemptions OfferRedemption[]
+  review           Review?
 
   @@unique([organizationId, publicReference])
   @@index([organizationId, status, placedAt])
   @@index([organizationId, tableSessionId])
   @@index([organizationId, paymentStatus])
+  @@index([organizationId, deliveryStatus])
   @@map("Order")
 }
 
@@ -575,6 +696,56 @@ model Payment {
   @@index([organizationId, orderId])
   @@index([organizationId, createdAt])
   @@map("Payment")
+}
+
+// Online checkout attempts. The provider reference is nullable because some
+// providers only return it after the guest is redirected back.
+model PaymentAttempt {
+  id             String               @id @default(cuid())
+  organizationId String
+  orderId        String
+  provider       String
+  providerRef    String?
+  status         PaymentAttemptStatus @default(pending)
+  amountMinor    Int
+  currency       CurrencyType
+  checkoutUrl    String?
+  customerEmail  String?
+  customerName   String?
+  metadata       Json                 @default("{}")
+  expiresAt      DateTime?
+  paidAt         DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  order        Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  events       PaymentEvent[]
+
+  // Postgres keeps NULLs distinct, so pending attempts without a provider
+  // reference may coexist until the provider assigns one.
+  @@unique([provider, providerRef])
+  @@index([organizationId, orderId])
+  @@index([organizationId, status])
+  @@map("PaymentAttempt")
+}
+
+// Raw provider webhook/callback records, deduplicated by (provider, eventId).
+model PaymentEvent {
+  id          String   @id @default(cuid())
+  provider    String
+  eventId     String
+  eventType   String
+  attemptId   String?
+  payload     Json
+  processedAt DateTime @default(now())
+  result      String
+
+  attempt PaymentAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, eventId])
+  @@index([attemptId])
+  @@map("PaymentEvent")
 }
 
 model ServiceRequest {
@@ -673,9 +844,33 @@ model Employee {
   updatedAt       DateTime       @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  shifts       Shift[]
 
   @@index([organizationId])
   @@map("Employee")
+}
+
+model Shift {
+  id             String      @id @default(cuid())
+  organizationId String
+  employeeId     String
+  startsAt       DateTime
+  endsAt         DateTime
+  roleTitle      String?
+  station        String?
+  zone           String?
+  notes          String?
+  status         ShiftStatus @default(scheduled)
+  createdById    String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  employee     Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, startsAt])
+  @@index([organizationId, employeeId, startsAt])
+  @@map("Shift")
 }
 
 model Customer {
@@ -695,6 +890,8 @@ model Customer {
 
   organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   loyaltyEntries LoyaltyEntry[]
+  reviews        Review[]
+  orders         Order[]
 
   @@unique([organizationId, visitorId])
   @@index([organizationId, phone])
@@ -713,8 +910,54 @@ model LoyaltyEntry {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   customer     Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
+  // One earn entry per completed order and one redemption entry per order.
+  // Postgres keeps NULL orderIds distinct, so manual adjustments can repeat.
+  @@unique([organizationId, orderId, reason])
   @@index([organizationId, customerId])
   @@map("LoyaltyEntry")
+}
+
+model Review {
+  id             String       @id @default(cuid())
+  organizationId String
+  branchId       String
+  orderId        String       @unique
+  customerId     String?
+  visitorId      String?
+  rating         Int
+  text           String?
+  status         ReviewStatus @default(visible)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  order        Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer     Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, branchId, status])
+  @@map("Review")
+}
+
+model Notification {
+  id             String    @id @default(cuid())
+  organizationId String
+  type           String
+  title          String
+  body           String?
+  entityType     String
+  entityId       String
+  orderId        String?
+  dedupeKey      String
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, dedupeKey])
+  @@index([organizationId, readAt, createdAt])
+  @@map("Notification")
 }
 
 model AuditLog {

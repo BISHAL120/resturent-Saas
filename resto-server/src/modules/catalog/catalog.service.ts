@@ -30,6 +30,7 @@ export type ItemDto = {
   priceMinor: number
   station: string
   available: boolean
+  featured: boolean
   soldOutUntil: Date | null
   position: number
 }
@@ -142,7 +143,7 @@ export async function removeCategory(
   const existing = await findCategory(ctx.tenant.id, categoryId)
   if (!existing) throw new AppError("NOT_FOUND", "Category not found.")
 
-  const itemCount = await countCategoryItems(categoryId)
+  const itemCount = await countCategoryItems(ctx.tenant.id, categoryId)
   if (itemCount > 0) {
     throw new AppError(
       "STATE_CONFLICT",
@@ -172,6 +173,7 @@ export async function addItem(
     priceMinor: number
     station?: string
     available?: boolean
+    featured?: boolean
     position?: number
   },
   requestId: string,
@@ -202,6 +204,7 @@ export async function editItem(
     priceMinor?: number
     station?: string
     available?: boolean
+    featured?: boolean
     position?: number
   },
   requestId: string,

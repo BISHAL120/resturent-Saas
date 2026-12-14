@@ -8,6 +8,7 @@ const itemSelect = {
   priceMinor: true,
   station: true,
   available: true,
+  featured: true,
   soldOutUntil: true,
   position: true,
 } as const
@@ -41,8 +42,8 @@ export function findCategory(organizationId: string, categoryId: string) {
   })
 }
 
-export function countCategoryItems(categoryId: string) {
-  return prisma.menuItem.count({ where: { categoryId } })
+export function countCategoryItems(organizationId: string, categoryId: string) {
+  return prisma.menuItem.count({ where: { organizationId, categoryId } })
 }
 
 export function createCategory(
@@ -94,6 +95,7 @@ export function createItem(
     priceMinor: number
     station?: string
     available?: boolean
+    featured?: boolean
     position?: number
   },
 ) {
@@ -106,6 +108,7 @@ export function createItem(
       priceMinor: data.priceMinor,
       station: data.station ?? "Main",
       available: data.available ?? true,
+      featured: data.featured ?? false,
       position: data.position ?? 0,
     },
     select: itemSelect,
@@ -122,6 +125,7 @@ export async function updateItem(
     priceMinor?: number
     station?: string
     available?: boolean
+    featured?: boolean
     position?: number
   },
 ) {
