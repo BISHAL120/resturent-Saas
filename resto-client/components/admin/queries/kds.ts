@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { apiFetch } from "@/lib/api/client"
+import { usePollingInterval } from "@/lib/realtime/store"
 import type { KitchenStation } from "@/components/kitchen/types"
 
 export const adminKdsKeys = {
@@ -10,10 +11,11 @@ export const adminKdsKeys = {
 }
 
 export function useAdminKdsTickets() {
+  const interval = usePollingInterval(10_000)
   return useQuery({
     queryKey: adminKdsKeys.tickets,
     queryFn: () => apiFetch<KitchenStation[]>("/api/v1/admin/kds/tickets"),
-    refetchInterval: 10_000,
+    refetchInterval: interval,
     staleTime: 0,
   })
 }
