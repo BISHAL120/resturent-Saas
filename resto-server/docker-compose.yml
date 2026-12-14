@@ -17,6 +17,9 @@ services:
 
   api:
     build: .
+    # The production CMD only starts the server, so the dev stack applies
+    # migrations explicitly before boot.
+    command: ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && node dist/server.js"]
     env_file:
       - .env
     environment:
