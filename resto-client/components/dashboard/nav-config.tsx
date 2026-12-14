@@ -19,6 +19,11 @@ export const DASHBOARD_NAV: DashboardNavItem[] = [
   { label: "Orders", section: "Operations", href: "/admin/orders" },
   { label: "KDS", section: "Operations", href: "/admin/kds" },
   { label: "Tables", section: "Operations", href: "/admin/tables" },
+  {
+    label: "Reservations",
+    section: "Operations",
+    href: "/admin/reservations",
+  },
 
   // Catalog
   { label: "Menu", section: "Catalog", href: "/admin/menu" },
@@ -28,7 +33,9 @@ export const DASHBOARD_NAV: DashboardNavItem[] = [
 
   // People
   { label: "Customers", section: "People", href: "/admin/customers" },
+  { label: "Reviews", section: "People", href: "/admin/reviews" },
   { label: "Employees", section: "People", href: "/admin/employees" },
+  { label: "Shifts", section: "People", href: "/admin/shifts" },
 
   // Operations / inventory & money
   { label: "Finance", section: "Money", href: "/admin/finance" },
@@ -36,6 +43,7 @@ export const DASHBOARD_NAV: DashboardNavItem[] = [
 
   // Insight / system
   { label: "Reports", section: "System", href: "/admin/reports" },
+  { label: "Branches", section: "System", href: "/admin/branches" },
   { label: "Offers", section: "System", href: "/admin/offers" },
   { label: "Service Requests", section: "System", href: "/admin/service-requests" },
   { label: "Settings", section: "System", href: "/admin/settings" },
