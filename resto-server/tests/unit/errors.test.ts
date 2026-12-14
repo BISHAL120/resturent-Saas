@@ -11,6 +11,7 @@ test("every error code maps to a stable HTTP status", () => {
     SUBSCRIPTION_INACTIVE: 403,
     TENANT_NOT_FOUND: 404,
     NOT_FOUND: 404,
+    GONE: 410,
     STATE_CONFLICT: 409,
     DUPLICATE: 409,
     IDEMPOTENCY_CONFLICT: 409,
