@@ -5,8 +5,11 @@ import type { Controller } from "@/core/http/define-route"
 import {
   acceptOrder,
   addOrderItems,
+  assignDelivery,
   cancelOrder,
   createWaiterOrder,
+  deliverOrder,
+  dispatchDelivery,
   getOrder,
   listOrderPage,
   readyKitchenItem,
@@ -16,6 +19,7 @@ import {
 import { getKitchenTickets } from "@/modules/kitchen/kitchen.service"
 import {
   addOrderItemsBody,
+  assignDeliveryBody,
   cancelOrderBody,
   createOrderBody,
   kitchenItemParams,
@@ -89,3 +93,24 @@ export const readyKitchenItemController: Controller<
 
 export const kitchenTicketsController: Controller = async ({ ctx }) =>
   getKitchenTickets(ctx)
+
+export const assignDeliveryController: Controller<
+  z.infer<typeof assignDeliveryBody>,
+  unknown,
+  z.infer<typeof orderIdParams>
+> = async ({ ctx, params, body, requestId }) =>
+  assignDelivery(ctx, params.orderId, body.assigneeName, requestId)
+
+export const dispatchDeliveryController: Controller<
+  unknown,
+  unknown,
+  z.infer<typeof orderIdParams>
+> = async ({ ctx, params, requestId }) =>
+  dispatchDelivery(ctx, params.orderId, requestId)
+
+export const deliverOrderController: Controller<
+  unknown,
+  unknown,
+  z.infer<typeof orderIdParams>
+> = async ({ ctx, params, requestId }) =>
+  deliverOrder(ctx, params.orderId, requestId)
