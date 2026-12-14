@@ -1,0 +1,30 @@
+# Dependencies and build output are produced inside the image.
+node_modules
+dist
+coverage
+*.log
+*.tsbuildinfo
+
+# Never bake local secrets into an image.
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# Local-only test and tooling data.
+tests
+docs
+openapi.json
+scripts
+docker-compose.yml
+docker-compose.test.yml
+Dockerfile
+Dockerfile.*
+.dockerignore
+
+# VCS / editor noise.
+.git
+.gitignore
+.DS_Store
+.idea
+.vscode
