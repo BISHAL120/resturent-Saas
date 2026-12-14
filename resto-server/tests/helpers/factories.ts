@@ -67,15 +67,31 @@ export async function createTenant(input?: {
 
 export async function createBranch(
   organizationId: string,
-  input?: { name?: string; taxRateBps?: number; serviceChargeBps?: number },
+  input?: {
+    name?: string
+    taxRateBps?: number
+    serviceChargeBps?: number
+    currency?: "USD" | "BDT"
+    deliveryEnabled?: boolean
+    deliveryFeeMinor?: number
+    deliveryFreeAboveMinor?: number | null
+    deliveryMinOrderMinor?: number
+    deliveryEtaMinutes?: number | null
+  },
 ): Promise<{ id: string }> {
   return prisma.branch.create({
     data: {
       organizationId,
       name: input?.name ?? "Main Dining",
       timezone: "UTC",
+      currency: input?.currency ?? "USD",
       taxRateBps: input?.taxRateBps ?? 825,
       serviceChargeBps: input?.serviceChargeBps ?? 0,
+      deliveryEnabled: input?.deliveryEnabled ?? false,
+      deliveryFeeMinor: input?.deliveryFeeMinor ?? 0,
+      deliveryFreeAboveMinor: input?.deliveryFreeAboveMinor ?? null,
+      deliveryMinOrderMinor: input?.deliveryMinOrderMinor ?? 0,
+      deliveryEtaMinutes: input?.deliveryEtaMinutes ?? null,
       updatedAt: new Date(),
     },
     select: { id: true },
@@ -122,7 +138,10 @@ export async function createSignedInTenant(input?: {
   }
 }
 
-export async function signInCookie(userId: string): Promise<string> {
+export async function signInCookie(
+  userId: string,
+  options?: { expiresAt?: Date },
+): Promise<string> {
   const token = randomUUID()
   const now = new Date()
   await prisma.session.create({
@@ -130,7 +149,7 @@ export async function signInCookie(userId: string): Promise<string> {
       id: randomUUID(),
       token,
       userId,
-      expiresAt: new Date(now.getTime() + 24 * 3600_000),
+      expiresAt: options?.expiresAt ?? new Date(now.getTime() + 24 * 3600_000),
       createdAt: now,
       updatedAt: now,
     },
