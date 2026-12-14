@@ -26,6 +26,7 @@ const orderSelect = {
   status: true,
   paymentStatus: true,
   channel: true,
+  branchId: true,
   tableSessionId: true,
   customerId: true,
   note: true,
@@ -34,8 +35,16 @@ const orderSelect = {
   serviceChargeMinor: true,
   tipMinor: true,
   discountMinor: true,
+  deliveryFeeMinor: true,
   totalMinor: true,
   currency: true,
+  deliveryAddress: true,
+  deliveryInstructions: true,
+  deliveryStatus: true,
+  deliveryAssigneeName: true,
+  deliveryAssignedAt: true,
+  deliveryOutForDeliveryAt: true,
+  deliveryDeliveredAt: true,
   placedAt: true,
   acceptedAt: true,
   readyAt: true,
@@ -68,6 +77,11 @@ export function findBranchRates(organizationId: string, branchId: string) {
       serviceChargeBps: true,
       acceptingOrders: true,
       currency: true,
+      deliveryEnabled: true,
+      deliveryFeeMinor: true,
+      deliveryFreeAboveMinor: true,
+      deliveryMinOrderMinor: true,
+      deliveryEtaMinutes: true,
     },
   })
 }
@@ -95,6 +109,7 @@ export function createOrder(
     channel: "dine_in" | "takeaway" | "delivery"
     tableSessionId: string | null
     createdById: string | null
+    customerId?: string | null
     guestName?: string
     guestPhone?: string
     guestTokenHash?: string
@@ -104,7 +119,11 @@ export function createOrder(
     serviceChargeMinor: number
     discountMinor: number
     tipMinor: number
+    deliveryFeeMinor?: number
     totalMinor: number
+    deliveryAddress?: Prisma.InputJsonValue
+    deliveryInstructions?: string
+    deliveryStatus?: "pending"
     items: Prisma.OrderItemCreateWithoutOrderInput[]
   },
 ) {
@@ -118,6 +137,7 @@ export function createOrder(
       paymentStatus: "unpaid",
       tableSessionId: data.tableSessionId,
       createdById: data.createdById,
+      customerId: data.customerId,
       guestName: data.guestName,
       guestPhone: data.guestPhone,
       guestTokenHash: data.guestTokenHash,
@@ -127,7 +147,11 @@ export function createOrder(
       serviceChargeMinor: data.serviceChargeMinor,
       discountMinor: data.discountMinor,
       tipMinor: data.tipMinor,
+      deliveryFeeMinor: data.deliveryFeeMinor ?? 0,
       totalMinor: data.totalMinor,
+      deliveryAddress: data.deliveryAddress,
+      deliveryInstructions: data.deliveryInstructions,
+      deliveryStatus: data.deliveryStatus,
       items: { create: data.items },
     },
     select: orderSelect,
@@ -173,6 +197,45 @@ export function listOrders(
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take,
     select: orderSelect,
+  })
+}
+
+/** Customer-facing order history. Never selects guest contact fields. */
+export function listCustomerOrders(
+  organizationId: string,
+  customerId: string,
+  take: number,
+  cursorWhere: Prisma.OrderWhereInput,
+) {
+  return prisma.order.findMany({
+    where: { organizationId, customerId, ...cursorWhere },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take,
+    select: {
+      id: true,
+      publicReference: true,
+      status: true,
+      paymentStatus: true,
+      channel: true,
+      totalMinor: true,
+      discountMinor: true,
+      currency: true,
+      placedAt: true,
+      createdAt: true,
+      items: {
+        orderBy: { createdAt: "asc" },
+        select: {
+          menuItemId: true,
+          nameSnapshot: true,
+          quantity: true,
+          unitPriceMinor: true,
+          lineTotalMinor: true,
+          menuItem: {
+            select: { available: true, soldOutUntil: true, priceMinor: true },
+          },
+        },
+      },
+    },
   })
 }
 
@@ -242,6 +305,7 @@ export function openKitchenItems(organizationId: string) {
           id: true,
           publicReference: true,
           status: true,
+          channel: true,
           placedAt: true,
           tableSession: { select: { table: { select: { label: true } } } },
         },
@@ -294,6 +358,7 @@ export function addItemsToOrder(
     subtotalMinor: number
     taxMinor: number
     serviceChargeMinor: number
+    deliveryFeeMinor?: number
     totalMinor: number
   },
 ) {
@@ -304,6 +369,7 @@ export function addItemsToOrder(
       subtotalMinor: totals.subtotalMinor,
       taxMinor: totals.taxMinor,
       serviceChargeMinor: totals.serviceChargeMinor,
+      deliveryFeeMinor: totals.deliveryFeeMinor,
       totalMinor: totals.totalMinor,
       version: { increment: 1 },
       organizationId,

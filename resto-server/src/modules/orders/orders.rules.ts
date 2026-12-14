@@ -41,6 +41,7 @@ export type OrderTotals = {
   subtotalMinor: number
   taxMinor: number
   serviceChargeMinor: number
+  deliveryFeeMinor: number
   totalMinor: number
 }
 
@@ -49,9 +50,10 @@ export function priceOrder(
   rates: { taxRateBps: number; serviceChargeBps: number },
   discountMinor = 0,
   tipMinor = 0,
+  deliveryFeeMinor = 0,
 ): OrderTotals {
-  if (discountMinor < 0 || tipMinor < 0) {
-    throw new RangeError("Discount and tip cannot be negative")
+  if (discountMinor < 0 || tipMinor < 0 || deliveryFeeMinor < 0) {
+    throw new RangeError("Discount, tip and delivery fee cannot be negative")
   }
 
   const priced: PricedLine[] = lines.map((line) => {
@@ -75,10 +77,22 @@ export function priceOrder(
   const serviceChargeMinor = applyBps(subtotalMinor, rates.serviceChargeBps)
   const totalMinor = Math.max(
     0,
-    subtotalMinor + taxMinor + serviceChargeMinor + tipMinor - discountMinor,
+    subtotalMinor +
+      taxMinor +
+      serviceChargeMinor +
+      tipMinor +
+      deliveryFeeMinor -
+      discountMinor,
   )
 
-  return { lines: priced, subtotalMinor, taxMinor, serviceChargeMinor, totalMinor }
+  return {
+    lines: priced,
+    subtotalMinor,
+    taxMinor,
+    serviceChargeMinor,
+    deliveryFeeMinor,
+    totalMinor,
+  }
 }
 
 export function canAccept(status: OrderStatus): boolean {
