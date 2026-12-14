@@ -1,5 +1,4 @@
 import type {
-  KitchenItem,
   KitchenStation,
   KitchenStationTickets,
   KitchenTicket,
@@ -21,6 +20,7 @@ export function groupTickets(
             orderId: item.orderId,
             publicReference: item.publicReference,
             tableLabel: item.tableLabel,
+            channel: item.channel,
             placedAt: item.placedAt,
             items: [item],
           })
