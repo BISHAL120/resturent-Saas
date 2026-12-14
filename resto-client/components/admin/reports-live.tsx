@@ -11,7 +11,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatMoney } from "@/lib/format"
 
-import { rangeFor, type RangePreset } from "./report-range"
+import { rangeFor, rangeQuery, type RangePreset } from "./report-range"
+import { ExportButton } from "./export-button"
 import {
   useFinanceSummary,
   useMenuReport,
@@ -56,7 +57,21 @@ export function ReportsLive() {
         title="Reports"
         subtitle="Server-computed sales, payment mix and menu performance."
         actions={
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
+            {range && (
+              <>
+                <ExportButton
+                  path={"/api/v1/admin/exports/orders" + rangeQuery(range)}
+                  filename="orders.csv"
+                  label="Export orders"
+                />
+                <ExportButton
+                  path={"/api/v1/admin/exports/sales" + rangeQuery(range)}
+                  filename="sales.csv"
+                  label="Export sales"
+                />
+              </>
+            )}
             {PRESETS.map((option) => (
               <Button
                 key={option.id}
