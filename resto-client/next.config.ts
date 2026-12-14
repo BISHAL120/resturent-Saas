@@ -25,6 +25,9 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
+  // Emit .next/standalone so the production image only ships the traced
+  // runtime files plus .next/static and public. See the Dockerfile.
+  output: "standalone",
   allowedDevOrigins: ["192.168.0.103"],
   devIndicators: false,
   poweredByHeader: false,
