@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/dashboard/empty-state"
 import { PageHeader } from "@/components/dashboard/page-header"
+import { fulfillmentLabel } from "@/lib/storefront"
 import { useNow } from "@/lib/use-now"
 
 import {
@@ -75,9 +76,14 @@ export function KdsLive() {
                   return (
                     <article key={ticket.orderId} className="p-3 space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="font-mono text-[11px] text-muted-foreground">
-                          {ticket.publicReference}
-                        </p>
+                        <div>
+                          <p className="font-mono text-[11px] text-muted-foreground">
+                            {ticket.publicReference}
+                          </p>
+                          <p className="text-xs font-medium">
+                            {ticket.tableLabel ?? fulfillmentLabel(ticket.channel)}
+                          </p>
+                        </div>
                         <span className="text-[11px] tabular-nums text-muted-foreground">
                           {age === null ? "--:--" : formatAge(age)}
                         </span>
