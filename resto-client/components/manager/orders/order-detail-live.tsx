@@ -11,15 +11,34 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { ReasonDialog } from "@/components/shared/reason-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import {
+  deliveryStatusLabel,
+  formatDeliveryAddress,
+} from "@/lib/delivery"
 import { formatMoney } from "@/lib/format"
+import { fulfillmentLabel } from "@/lib/storefront"
 
-import { useAcceptOrder, useCancelOrder, useManagerOrder } from "../queries/live"
+import {
+  useAcceptOrder,
+  useAssignDelivery,
+  useCancelOrder,
+  useDeliverOrder,
+  useDispatchDelivery,
+  useManagerOrder,
+  type ManagerOrderDetail as ManagerOrderDetailDto,
+} from "../queries/live"
 
 export function ManagerOrderDetail({ orderId }: { orderId: string }) {
   const query = useManagerOrder(orderId)
   const accept = useAcceptOrder()
   const cancel = useCancelOrder()
+  const assign = useAssignDelivery(orderId)
+  const dispatch = useDispatchDelivery(orderId)
+  const deliver = useDeliverOrder(orderId)
   const [cancelling, setCancelling] = React.useState(false)
+  const [assignee, setAssignee] = React.useState<string | null>(null)
+  const assigneeValue = assignee ?? query.data?.deliveryAssigneeName ?? ""
 
   if (query.isError) {
     return (
@@ -49,7 +68,7 @@ export function ManagerOrderDetail({ orderId }: { orderId: string }) {
         subtitle={
           formatMoney(order.totalMinor, order.currency) +
           " · " +
-          order.channel +
+          fulfillmentLabel(order.channel) +
           " · " +
           order.paymentStatus
         }
@@ -84,10 +103,28 @@ export function ManagerOrderDetail({ orderId }: { orderId: string }) {
         <Badge variant="secondary" className="capitalize">
           {order.paymentStatus}
         </Badge>
+        <Badge variant="outline">{fulfillmentLabel(order.channel)}</Badge>
         <span className="text-xs text-muted-foreground">
           Placed {order.placedAt.slice(0, 16).replace("T", " ")}
         </span>
       </div>
+
+      {order.channel === "delivery" && (
+        <DeliveryPanel
+          order={order}
+          assignee={assigneeValue}
+          onAssigneeChange={(value) => setAssignee(value)}
+          assignPending={assign.isPending}
+          dispatchPending={dispatch.isPending}
+          deliverPending={deliver.isPending}
+          onAssign={() => assign.mutate(assigneeValue.trim())}
+          onDispatch={() => dispatch.mutate()}
+          onDeliver={() => deliver.mutate()}
+          error={
+            (assign.error ?? dispatch.error ?? deliver.error) as Error | null
+          }
+        />
+      )}
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <table className="w-full text-sm">
@@ -126,6 +163,12 @@ export function ManagerOrderDetail({ orderId }: { orderId: string }) {
         <Row label="Subtotal" value={formatMoney(order.subtotalMinor, order.currency)} />
         <Row label="Tax" value={formatMoney(order.taxMinor, order.currency)} />
         <Row label="Service" value={formatMoney(order.serviceChargeMinor, order.currency)} />
+        {order.channel === "delivery" && (
+          <Row
+            label="Delivery fee"
+            value={formatMoney(order.deliveryFeeMinor, order.currency)}
+          />
+        )}
         {order.discountMinor > 0 && (
           <Row label="Discount" value={"−" + formatMoney(order.discountMinor, order.currency)} />
         )}
@@ -160,6 +203,113 @@ export function ManagerOrderDetail({ orderId }: { orderId: string }) {
           )
         }
       />
+    </div>
+  )
+}
+
+function DeliveryPanel({
+  order,
+  assignee,
+  onAssigneeChange,
+  assignPending,
+  dispatchPending,
+  deliverPending,
+  onAssign,
+  onDispatch,
+  onDeliver,
+  error,
+}: {
+  order: ManagerOrderDetailDto
+  assignee: string
+  onAssigneeChange: (value: string) => void
+  assignPending: boolean
+  dispatchPending: boolean
+  deliverPending: boolean
+  onAssign: () => void
+  onDispatch: () => void
+  onDeliver: () => void
+  error: Error | null
+}) {
+  const canAssign = !["completed", "cancelled"].includes(order.status)
+  const canDispatch =
+    order.status === "ready" && order.deliveryStatus === "assigned"
+  const canDeliver =
+    order.status === "ready" && order.deliveryStatus === "out_for_delivery"
+  const address = formatDeliveryAddress(order.deliveryAddress)
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold">Delivery</h2>
+        <Badge variant="outline" className="capitalize">
+          {deliveryStatusLabel(order.deliveryStatus)}
+        </Badge>
+      </div>
+
+      {address && <p className="text-sm">{address}</p>}
+      {order.deliveryInstructions && (
+        <p className="text-xs text-muted-foreground">
+          Instructions: {order.deliveryInstructions}
+        </p>
+      )}
+      {order.deliveryAssigneeName && (
+        <p className="text-xs text-muted-foreground">
+          Courier: {order.deliveryAssigneeName}
+          {order.deliveryAssignedAt
+            ? " · assigned " + order.deliveryAssignedAt.slice(11, 16)
+            : ""}
+        </p>
+      )}
+
+      {canAssign && (
+        <div className="flex gap-2">
+          <Input
+            value={assignee}
+            onChange={(event) => onAssigneeChange(event.target.value)}
+            placeholder="Courier name"
+            className="rounded-xl"
+            aria-label="Courier name"
+          />
+          <Button
+            className="rounded-xl"
+            disabled={assignPending || assignee.trim() === ""}
+            onClick={onAssign}
+          >
+            {order.deliveryStatus === "assigned" ? "Reassign" : "Assign"}
+          </Button>
+        </div>
+      )}
+
+      {(canDispatch || canDeliver) && (
+        <div className="flex flex-wrap gap-2">
+          {canDispatch && (
+            <Button
+              className="rounded-xl"
+              disabled={dispatchPending}
+              onClick={onDispatch}
+            >
+              Out for delivery
+            </Button>
+          )}
+          {canDeliver && (
+            <Button
+              className="rounded-xl"
+              disabled={deliverPending}
+              onClick={onDeliver}
+            >
+              Mark delivered
+            </Button>
+          )}
+        </div>
+      )}
+
+      {order.deliveryStatus === "assigned" && order.status !== "ready" && (
+        <p className="text-xs text-muted-foreground">
+          Waiting for the kitchen to mark the order ready.
+        </p>
+      )}
+
+      {error && <p className="text-xs text-destructive">{error.message}</p>}
     </div>
   )
 }
