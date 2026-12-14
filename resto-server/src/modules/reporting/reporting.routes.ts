@@ -3,6 +3,7 @@ import { Router } from "express"
 import { defineRoute } from "@/core/http/define-route"
 import {
   auditLogsContract,
+  branchComparisonContract,
   financeSummaryContract,
   managerActivityContract,
   menuReportContract,
@@ -10,6 +11,7 @@ import {
 } from "./reporting.contracts"
 import {
   auditLogController,
+  branchComparisonController,
   financeSummaryController,
   managerActivityController,
   menuReportController,
@@ -29,6 +31,10 @@ reportingRouter.get(
 reportingRouter.get(
   "/api/v1/admin/reports/menu-performance",
   defineRoute(menuReportContract, menuReportController),
+)
+reportingRouter.get(
+  "/api/v1/admin/reports/branches/comparison",
+  defineRoute(branchComparisonContract, branchComparisonController),
 )
 reportingRouter.get(
   "/api/v1/admin/audit-logs",
