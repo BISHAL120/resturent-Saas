@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { formatMoney } from "@/lib/format"
 
+import { ExportButton } from "./export-button"
 import {
   useAdminCustomers,
   useUpdateCustomer,
@@ -37,6 +38,13 @@ export function CustomersLive() {
       <PageHeader
         title="Customers"
         subtitle="Guest profiles, consent and lifetime value."
+        actions={
+          <ExportButton
+            path="/api/v1/admin/exports/customers"
+            filename="customers.csv"
+            label="Export CSV"
+          />
+        }
       />
 
       <form
