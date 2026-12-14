@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { apiFetch } from "@/lib/api/client"
+import { usePollingInterval } from "@/lib/realtime/store"
 
 export type ManagerServiceRequest = {
   id: string
@@ -24,13 +25,14 @@ export const managerRequestKeys = {
 }
 
 export function useManagerRequests(status: string) {
+  const interval = usePollingInterval(10_000)
   const params = new URLSearchParams({ limit: "50" })
   if (status !== "all") params.set("status", status)
   return useQuery({
     queryKey: managerRequestKeys.list(status),
     queryFn: () =>
       apiFetch<RequestPage>("/api/v1/manager/service-requests?" + params.toString()),
-    refetchInterval: 10_000,
+    refetchInterval: interval,
     staleTime: 0,
   })
 }
