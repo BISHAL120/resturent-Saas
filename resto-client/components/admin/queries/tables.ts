@@ -14,8 +14,19 @@ export type AdminTable = {
   session: { id: string } | null
 }
 
+export type TableQr = {
+  tableId: string
+  version: number
+  status: "active" | "revoked"
+  token: string
+  url: string
+  revokedAt: string | null
+  ttlDays: number
+}
+
 export const tableKeys = {
   list: ["admin", "tables"] as const,
+  qr: (tableId: string) => ["admin", "tables", tableId, "qr"] as const,
 }
 
 export function useAdminTables() {
@@ -67,6 +78,44 @@ export function useDeleteTable() {
   return useMutation({
     mutationFn: (tableId: string) =>
       apiFetch("/api/v1/admin/tables/" + tableId, { method: "DELETE" }),
+    onSuccess: invalidate,
+  })
+}
+
+function useInvalidateTableQr(tableId: string) {
+  const queryClient = useQueryClient()
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: tableKeys.qr(tableId) })
+  }
+}
+
+export function useTableQr(tableId: string) {
+  return useQuery({
+    queryKey: tableKeys.qr(tableId),
+    queryFn: () =>
+      apiFetch<TableQr>("/api/v1/admin/tables/" + tableId + "/qr"),
+    staleTime: 0,
+  })
+}
+
+export function useRotateTableQr(tableId: string) {
+  const invalidate = useInvalidateTableQr(tableId)
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<TableQr>("/api/v1/admin/tables/" + tableId + "/qr", {
+        method: "POST",
+      }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useRevokeTableQr(tableId: string) {
+  const invalidate = useInvalidateTableQr(tableId)
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<TableQr>("/api/v1/admin/tables/" + tableId + "/qr/revoke", {
+        method: "POST",
+      }),
     onSuccess: invalidate,
   })
 }
