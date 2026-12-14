@@ -6,9 +6,12 @@
  */
 import * as React from "react"
 
+import Link from "next/link"
+
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/dashboard/empty-state"
+import { fulfillmentLabel } from "@/lib/storefront"
 import { useNow } from "@/lib/use-now"
 
 import { countItems, formatAge, groupTickets, ticketAgeSeconds } from "./group"
@@ -69,9 +72,19 @@ export function KitchenBoard() {
               : itemCount + " open item" + (itemCount === 1 ? "" : "s") + " · oldest first"}
           </p>
         </div>
-        <Badge variant="outline" className="rounded-lg px-2.5 py-1 text-xs">
-          Auto-refresh 5s
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 rounded-lg text-xs"
+            asChild
+          >
+            <Link href="/kitchen/shifts">My shifts</Link>
+          </Button>
+          <Badge variant="outline" className="rounded-lg px-2.5 py-1 text-xs">
+            Auto-refresh 5s
+          </Badge>
+        </div>
       </div>
 
       <p aria-live="polite" className="sr-only">
@@ -156,7 +169,7 @@ function TicketCard({
             {ticket.publicReference}
           </p>
           <p className="text-sm font-semibold">
-            {ticket.tableLabel ?? "Takeaway"}
+            {ticket.tableLabel ?? fulfillmentLabel(ticket.channel)}
           </p>
         </div>
         <span

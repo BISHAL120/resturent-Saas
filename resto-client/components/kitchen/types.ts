@@ -3,6 +3,7 @@ export type KitchenItem = {
   orderId: string
   publicReference: string
   tableLabel: string | null
+  channel: string
   name: string
   quantity: number
   notes: string | null
@@ -21,6 +22,7 @@ export type KitchenTicket = {
   orderId: string
   publicReference: string
   tableLabel: string | null
+  channel: string
   placedAt: string
   items: KitchenItem[]
 }

@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma"
 import { recordAudit, recordEvent } from "@/lib/platform/audit"
 import type { ApiContext } from "@/lib/platform/auth"
 import { AppError } from "@/lib/platform/errors"
+import { notifyServiceRequest, publishNotificationCreated } from "@/modules/notifications"
+import { publishRealtimeEvent } from "@/modules/realtime/events"
 import {
   afterCursor,
   decodeCursor,
@@ -137,7 +139,11 @@ export async function acknowledgeServiceRequest(
     })
   })
 
-  return (await toDtos(ctx.tenant.id, [await requireRequest(ctx.tenant.id, requestId)]))[0]!
+  const acknowledged = (
+    await toDtos(ctx.tenant.id, [await requireRequest(ctx.tenant.id, requestId)])
+  )[0]!
+  publishServiceRequestStatus(ctx.tenant.id, acknowledged)
+  return acknowledged
 }
 
 export async function resolveServiceRequest(
@@ -178,7 +184,11 @@ export async function resolveServiceRequest(
     })
   })
 
-  return (await toDtos(ctx.tenant.id, [await requireRequest(ctx.tenant.id, requestId)]))[0]!
+  const resolved = (
+    await toDtos(ctx.tenant.id, [await requireRequest(ctx.tenant.id, requestId)])
+  )[0]!
+  publishServiceRequestStatus(ctx.tenant.id, resolved)
+  return resolved
 }
 
 export async function createGuestServiceRequest(input: {
@@ -192,8 +202,47 @@ export async function createGuestServiceRequest(input: {
   visitorId?: string
 }): Promise<ServiceRequestDto> {
   const created = await createRequest(input)
+  await notifyServiceRequest({
+    organizationId: input.organizationId,
+    requestId: created.id,
+    requestType: input.type,
+  })
   const dtos = await toDtos(input.organizationId, [created])
-  return dtos[0]!
+  const request = dtos[0]!
+  publishRealtimeEvent({
+    type: "service_request.created",
+    organizationId: input.organizationId,
+    entity: { kind: "service_request", id: request.id },
+    payload: {
+      requestId: request.id,
+      type: request.type,
+      status: request.status,
+      tableId: request.tableId,
+      orderId: request.orderId,
+    },
+  })
+  void publishNotificationCreated(
+    input.organizationId,
+    "service:" + request.id + ":created",
+    {
+      type: "service_request",
+      entityType: "ServiceRequest",
+      entityId: request.id,
+    },
+  )
+  return request
+}
+
+function publishServiceRequestStatus(
+  organizationId: string,
+  request: ServiceRequestDto,
+): void {
+  publishRealtimeEvent({
+    type: "service_request.status_changed",
+    organizationId,
+    entity: { kind: "service_request", id: request.id },
+    payload: { requestId: request.id, status: request.status },
+  })
 }
 
 async function requireRequest(

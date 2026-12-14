@@ -2,9 +2,23 @@ import type { z } from "zod"
 
 import type { Controller } from "@/core/http/define-route"
 
-import { callWaiter, getStorefrontMenu, placeOrder, quote, trackOrder } from "./storefront.service"
+import {
+  attachGuestContact,
+  callWaiter,
+  getStorefrontBranch,
+  getStorefrontMenu,
+  guestOrderHistory,
+  guestProfile,
+  guestProfileContact,
+  placeOrder,
+  quote,
+  trackOrder,
+} from "./storefront.service"
 import {
   createGuestOrderBody,
+  guestOrderHistoryQuery,
+  guestProfileContactBody,
+  guestProfileQuery,
   guestServiceRequestBody,
   quoteBody,
   referenceParams,
@@ -12,6 +26,9 @@ import {
 
 export const storefrontMenuController: Controller = async ({ ctx }) =>
   getStorefrontMenu(ctx)
+
+export const storefrontBranchController: Controller = async ({ ctx }) =>
+  getStorefrontBranch(ctx)
 
 export const storefrontQuoteController: Controller<
   z.infer<typeof quoteBody>
@@ -29,6 +46,25 @@ export const storefrontTrackOrderController: Controller<
 > = async ({ ctx, params, request }) =>
   trackOrder(ctx, params.reference, request.get("x-order-token") ?? undefined)
 
+export const storefrontOrderHistoryController: Controller<
+  unknown,
+  z.infer<typeof guestOrderHistoryQuery>
+> = async ({ ctx, query }) =>
+  guestOrderHistory(ctx, query.visitorId, {
+    limit: query.limit,
+    cursor: query.cursor,
+  })
+
+export const storefrontProfileContactController: Controller<
+  unknown,
+  z.infer<typeof guestProfileQuery>
+> = async ({ ctx, query, request }) =>
+  guestProfileContact(
+    ctx,
+    query.visitorId,
+    request.get("x-order-token") ?? undefined,
+  )
+
 export const storefrontServiceRequestController: Controller<
   z.infer<typeof guestServiceRequestBody>,
   unknown,
@@ -40,3 +76,17 @@ export const storefrontServiceRequestController: Controller<
     request.get("x-order-token") ?? undefined,
     body,
   )
+
+export const storefrontProfileController: Controller<
+  unknown,
+  z.infer<typeof guestProfileQuery>
+> = async ({ ctx, query, request }) =>
+  guestProfile(
+    ctx,
+    query.visitorId,
+    request.get("x-order-token") ?? undefined,
+  )
+
+export const storefrontAttachContactController: Controller<
+  z.infer<typeof guestProfileContactBody>
+> = async ({ ctx, body }) => attachGuestContact(ctx, body)

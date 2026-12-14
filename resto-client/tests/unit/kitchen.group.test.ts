@@ -24,6 +24,7 @@ const station = (
     orderId: item.orderId,
     publicReference: "ORD-" + item.orderId,
     tableLabel: "Table 1",
+    channel: "dine_in",
     name: "Dish",
     quantity: 1,
     notes: null,
@@ -69,6 +70,7 @@ test("ticketAgeSeconds uses placedAt and never goes negative", () => {
     orderId: "o1",
     publicReference: "ORD-1",
     tableLabel: null,
+    channel: "takeaway",
     placedAt: "2026-01-01T12:00:00.000Z",
     items: [],
   }

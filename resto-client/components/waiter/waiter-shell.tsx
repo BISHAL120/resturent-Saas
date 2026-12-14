@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BellRing, LayoutGrid } from "lucide-react"
+import { BellRing, CalendarClock, LayoutGrid } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -12,6 +12,7 @@ import { chipClasses } from "./ui"
 const TABS = [
   { href: "/waiter", label: "Floor", icon: LayoutGrid },
   { href: "/waiter/requests", label: "Requests", icon: BellRing },
+  { href: "/waiter/shifts", label: "Shifts", icon: CalendarClock },
 ] as const
 
 /**
@@ -62,7 +63,7 @@ export function WaiterShell({ children }: { children: React.ReactNode }) {
           aria-label="Waiter sections"
           className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--waiter-divider)] bg-card/95 backdrop-blur supports-backdrop-filter:bg-card/80 sm:hidden"
         >
-          <div className="grid grid-cols-2 pb-[env(safe-area-inset-bottom)]">
+          <div className="grid grid-cols-3 pb-[env(safe-area-inset-bottom)]">
             {TABS.map((tab) => {
               const active = isActive(tab.href)
               return (

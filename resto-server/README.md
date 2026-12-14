@@ -13,8 +13,9 @@ the existing Prisma schema, tenant model and business behavior.
 - Admin, Manager, Waiter, Kitchen and guest storefront APIs.
 - Menu, floor/tables, orders, KDS, service requests, inventory/recipes, offers,
   customers, employees, finance/reporting, settings and invitations.
-- Manual payment ledger only: staff record cash/card/wallet payments and Admins
-  record refunds. No payment provider, checkout session or webhook exists.
+- Payment ledger for cash/card/wallet and refunds, plus optional online
+  checkout: BDT orders route to UddoktaPay, other currencies to Paddle. Verified
+  online payments are captured into the same ledger as `method = online`.
 - Audit trail, domain events, idempotency, role checks, member activation,
   subscription gating, rate limits and generated OpenAPI docs.
 
@@ -31,14 +32,17 @@ pnpm install
 cp .env.example .env
 # Set DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL and ROOT_DOMAIN
 pnpm db:deploy
+pnpm db:seed   # optional demo tenant + staff accounts
 pnpm dev
 ```
 
 The API listens on `http://localhost:4000` by default.
 
-There is **no seed script and no demo data**. Create the first workspace through
-`POST /api/workspaces` (or the client onboarding screen), then sign in on the
-tenant host.
+`pnpm db:seed` creates (or refreshes) the `demo` tenant with a branch, menu,
+tables, customers, sample orders and four staff accounts. It is idempotent and
+only touches demo data; see the root README for the credentials and URLs. To
+start from an empty database instead, skip the seed and create the first
+workspace through `POST /api/workspaces` (or the client onboarding screen).
 
 ## Hosts and cookies
 
@@ -74,6 +78,23 @@ route -> controller -> service -> repository
 origin/CSRF check, rate limit, tenant/auth resolution, Zod validation and the
 standard response envelope.
 
+## Guest loyalty, reviews and profile
+
+- Loyalty is an append-only `LoyaltyEntry` ledger keyed by `(organizationId,
+  orderId, reason)`. A completed order earns one stamp; retries and duplicate
+  completion transitions cannot earn twice. Five stamps are worth a 10% subtotal
+  discount, which reuses the Offer percentage rules. Checkout sends
+  `redeemLoyalty: true`; the server locks the customer row, re-checks the
+  balance, deducts 5 stamps and refuses to go negative. The reward stacks with an
+  offer code, capped at the subtotal, and is redeemable once per order.
+- Guests can review a completed order once. Auth is the order tracking token or
+  the visitor linked to that order. Reviews are `visible` or `hidden`; the
+  storefront only lists visible reviews and their average.
+- `GET /api/v1/storefront/orders?visitorId=...` returns the visitor's own order
+  history with current item availability for reorder, never contact details.
+  `GET /api/v1/storefront/profile/contact` only returns saved contact details
+  when presented with a tracking token for one of that visitor's orders.
+
 ## Security
 
 - Secrets are validated at boot; `BETTER_AUTH_SECRET` must be at least 32 chars.
@@ -88,7 +109,9 @@ standard response envelope.
   process or place a shared limiter in front for multi-instance deployments.
 - Audit logs and domain events for mutations; idempotency for order/payment
   writes; guest tracking tokens are hashed and compared in constant time.
-- No payment provider dependencies. Payments are a manual ledger.
+- Provider callbacks bypass tenant/session auth but keep rate limits: Paddle
+  webhooks require a valid raw-body HMAC, and UddoktaPay callbacks only trigger
+  a server-side verify. Provider secrets are never logged.
 
 See [docs/architecture/security.md](docs/architecture/security.md).
 
@@ -134,6 +157,7 @@ required.
 | `pnpm test:unit` / `test:http` / `test:security` | Focused suites |
 | `pnpm db:deploy` | Apply migrations |
 | `pnpm db:migrate` | Create/apply a development migration |
+| `pnpm db:seed` | Create/refresh the demo tenant and staff accounts |
 | `pnpm docs:api` | Regenerate OpenAPI and API pages |
 | `pnpm check:routes` | Assert every contract is registered |
 | `pnpm verify` | Typecheck + lint + tests + route check + build |
@@ -154,6 +178,13 @@ required.
 | `TENANT_HEADER_SECRET` | when proxy header is enabled | Shared proxy secret |
 | `COOKIE_SECURE` | prod | Must be true in production |
 | `LOG_LEVEL` | no | pino level |
+| `PAYMENTS_PUBLIC_BASE_URL` | no | Public origin for provider callbacks/redirects |
+| `UDDOKTAPAY_BASE_URL` / `UDDOKTAPAY_API_KEY` | no | Enable BDT checkout |
+| `UDDOKTAPAY_CHECKOUT_PATH` / `UDDOKTAPAY_VERIFY_PATH` | no | Per-installation API paths |
+| `PADDLE_API_KEY` / `PADDLE_WEBHOOK_SECRET` | no | Enable non-BDT checkout/webhooks |
+| `PADDLE_ENVIRONMENT` | no | `sandbox` (default) or `live` |
+| `PADDLE_TAX_CATEGORY` | no | Paddle tax category (default `standard`) |
+| `PADDLE_WEBHOOK_TOLERANCE_SECONDS` | no | Signature clock tolerance (default 300) |
 
 ## Docker
 
@@ -162,4 +193,5 @@ docker compose up --build
 ```
 
 The API container runs `prisma migrate deploy` before starting. Provide the
-environment values through `.env`; no seed step exists.
+environment values through `.env`; run `pnpm db:seed` separately if you want the
+demo tenant.

@@ -177,6 +177,52 @@ export function extractErrorMessage(err: unknown): string {
   return "Something went wrong"
 }
 
+/**
+ * Download a file (CSV export) through the same-origin API proxy. On failure
+ * the JSON error envelope is surfaced as an ApiClientError.
+ */
+export async function downloadFile(
+  path: string,
+  fallbackName: string,
+): Promise<void> {
+  const res = await fetch(`${BASE}${path}`, {
+    credentials: "include",
+    cache: "no-store",
+    headers: { Accept: "text/csv, application/json" },
+  })
+
+  if (!res.ok) {
+    let message = `Request failed: ${res.status} ${res.statusText}`
+    let code = "HTTP_ERROR"
+    let details: unknown
+    try {
+      const payload = (await res.json()) as ErrEnvelope
+      if (payload?.success === false) {
+        code = payload.error.code
+        message = payload.error.message
+        details = payload.error.details
+      }
+    } catch {
+      // Non-JSON error body; keep the generic message.
+    }
+    throw new ApiClientError(res.status, code, message, details)
+  }
+
+  const blob = await res.blob()
+  const disposition = res.headers.get("content-disposition") ?? ""
+  const match = /filename="?([^";]+)"?/i.exec(disposition)
+  const filename = match?.[1] ?? fallbackName
+
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement("a")
+  anchor.href = url
+  anchor.download = filename
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
+}
+
 // ────────────────────────────────────────────────────────────────────────
 // Query-key factory — single source of truth for cache keys
 // ────────────────────────────────────────────────────────────────────────

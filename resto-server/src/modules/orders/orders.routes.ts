@@ -7,7 +7,10 @@ import {
   adminGetOrderContract,
   adminKdsContract,
   adminListOrdersContract,
+  assignDeliveryContract,
   createOrderContract,
+  deliverOrderContract,
+  dispatchDeliveryContract,
   kitchenReadyContract,
   kitchenStartContract,
   kitchenTicketsContract,
@@ -22,8 +25,11 @@ import {
 import {
   acceptOrderController,
   addOrderItemsController,
+  assignDeliveryController,
   cancelOrderController,
   createWaiterOrderController,
+  deliverOrderController,
+  dispatchDeliveryController,
   getOrderController,
   kitchenTicketsController,
   listOrdersController,
@@ -94,4 +100,18 @@ ordersRouter.post(
 ordersRouter.post(
   "/api/v1/kitchen/items/:itemId/ready",
   defineRoute(kitchenReadyContract, readyKitchenItemController),
+)
+
+// Delivery fulfilment is shared by Admin, Manager and Waiter.
+ordersRouter.post(
+  "/api/v1/staff/orders/:orderId/delivery/assign",
+  defineRoute(assignDeliveryContract, assignDeliveryController),
+)
+ordersRouter.post(
+  "/api/v1/staff/orders/:orderId/delivery/out-for-delivery",
+  defineRoute(dispatchDeliveryContract, dispatchDeliveryController),
+)
+ordersRouter.post(
+  "/api/v1/staff/orders/:orderId/delivery/delivered",
+  defineRoute(deliverOrderContract, deliverOrderController),
 )

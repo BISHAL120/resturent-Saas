@@ -34,7 +34,64 @@ const schema = z.object({
   AUTH_RATE_LIMIT: int(10, 1, 10_000),
   GUEST_QUOTE_RATE_LIMIT: int(30, 1, 10_000),
   GUEST_ORDER_RATE_LIMIT: int(10, 1, 10_000),
+  GUEST_QR_RATE_LIMIT: int(60, 1, 10_000),
   WORKSPACE_RATE_LIMIT: int(5, 1, 10_000),
+
+  // Printed table QR tokens. Printed codes are long-lived by default; set
+  // QR_TOKEN_TTL_DAYS to add an optional exp claim. An empty
+  // QR_TOKEN_SECRET derives a domain-separated key from BETTER_AUTH_SECRET.
+  QR_TOKEN_SECRET: z.string().default(""),
+  QR_TOKEN_TTL_DAYS: int(0, 0, 3650),
+
+  // Online payments. Empty values disable the provider; manual/cash ledger
+  // keeps working independently.
+  PAYMENTS_PUBLIC_BASE_URL: z.string().default(""),
+  UDDOKTAPAY_BASE_URL: z.string().default(""),
+  UDDOKTAPAY_API_KEY: z.string().default(""),
+  UDDOKTAPAY_CHECKOUT_PATH: z.string().default("/api/checkout-v2"),
+  UDDOKTAPAY_VERIFY_PATH: z.string().default("/api/verify-payment"),
+  PADDLE_API_KEY: z.string().default(""),
+  PADDLE_WEBHOOK_SECRET: z.string().default(""),
+  PADDLE_ENVIRONMENT: z.enum(["sandbox", "live"]).default("sandbox"),
+  PADDLE_TAX_CATEGORY: z.string().default("standard"),
+  PADDLE_WEBHOOK_TOLERANCE_SECONDS: int(300, 0, 86_400),
+
+  // Realtime WebSocket transport. Enabled by default; set REALTIME_ENABLED=false
+  // to disable upgrades and make ticket issuance return 503.
+  REALTIME_ENABLED: bool.default(true),
+  REALTIME_TICKET_SECRET: z.string().default(""),
+  REALTIME_TICKET_TTL_SECONDS: int(60, 10, 300),
+  REALTIME_MAX_CONNECTIONS_PER_TENANT: int(200, 1, 100_000),
+  REALTIME_MAX_CONNECTIONS_PER_IP: int(20, 1, 100_000),
+  REALTIME_HEARTBEAT_MS: int(30_000, 1_000, 600_000),
+
+  // Background jobs (pg-boss). `inprocess` runs workers inside the API process,
+  // `external` expects the dedicated worker entrypoint, `off` disables enqueue.
+  JOBS_MODE: z.enum(["off", "inprocess", "external"]).default("inprocess"),
+  JOBS_CONCURRENCY: int(5, 1, 1_000),
+  JOBS_RETRY_LIMIT: int(5, 0, 100),
+  JOBS_SCHEMA: z
+    .string()
+    .max(63)
+    .regex(
+      /^[a-z_][a-z0-9_]*$/,
+      "JOBS_SCHEMA must be a lowercase SQL identifier",
+    )
+    .default("pgboss"),
+
+  // Outbound guest messaging. Enabled by default, but providers fall back to
+  // console sinks until SMTP or an HTTP SMS gateway is configured.
+  MESSAGING_ENABLED: bool.default(true),
+  SMTP_HOST: z.string().default(""),
+  SMTP_PORT: int(587, 1, 65535),
+  SMTP_SECURE: bool.default(false),
+  SMTP_USER: z.string().default(""),
+  SMTP_PASS: z.string().default(""),
+  SMTP_FROM: z.string().default(""),
+  SMS_PROVIDER: z.enum(["console", "http"]).default("console"),
+  SMS_HTTP_URL: z.string().default(""),
+  SMS_HTTP_API_KEY: z.string().default(""),
+  SMS_HTTP_FROM: z.string().default(""),
 })
 
 export type Env = z.infer<typeof schema> & {

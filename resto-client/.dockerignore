@@ -1,0 +1,34 @@
+# Dependencies and build output are produced inside the image.
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# Never bake local secrets into an image.
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# Local-only test and tooling data.
+tests
+test-results
+playwright-report
+.cache
+.tmp
+.pnpm-store
+docs
+*.log
+Dockerfile
+Dockerfile.*
+.dockerignore
+
+# VCS / editor noise.
+.git
+.gitignore
+.DS_Store
+.idea
+.vscode

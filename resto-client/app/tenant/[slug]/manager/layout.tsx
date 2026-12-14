@@ -1,5 +1,6 @@
 import { Role } from "@/lib/rbac"
 import { requirePanel } from "@/lib/tenant/server"
+import { StaffRealtimeProvider } from "@/lib/realtime/provider"
 import { ManagerShell } from "@/components/manager/manager-shell"
 
 export default async function ManagerLayout({
@@ -13,15 +14,17 @@ export default async function ManagerLayout({
   const ctx = await requirePanel(Role.Manager, slug)
 
   return (
-    <ManagerShell
-      tenantName={ctx.tenant.name}
-      user={{
-        name: ctx.session.user.name ?? "",
-        email: ctx.session.user.email ?? "",
-      }}
-      userRoles={ctx.member.roles}
-    >
-      {children}
-    </ManagerShell>
+    <StaffRealtimeProvider>
+      <ManagerShell
+        tenantName={ctx.tenant.name}
+        user={{
+          name: ctx.session.user.name ?? "",
+          email: ctx.session.user.email ?? "",
+        }}
+        userRoles={ctx.member.roles}
+      >
+        {children}
+      </ManagerShell>
+    </StaffRealtimeProvider>
   )
 }

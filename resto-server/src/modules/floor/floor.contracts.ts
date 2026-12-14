@@ -4,9 +4,12 @@
  */
 import { z } from "zod"
 
+import { httpUrl, openingHoursSchema, socialLinksSchema } from "./branch-profile"
+
 const adminAuth = { kind: "roles", roles: ["Admin"] } as const
 const managerAuth = { kind: "roles", roles: ["Manager"] } as const
 const waiterAuth = { kind: "roles", roles: ["Waiter"] } as const
+const profileAuth = { kind: "roles", roles: ["Admin", "Manager"] } as const
 
 const name = z.string().trim().min(1).max(100)
 
@@ -17,11 +20,30 @@ export const branchParams = z
 export const updateBranchBody = z
   .object({
     name: name.optional(),
+    description: z.string().trim().max(2000).nullable().optional(),
+    address: z.string().trim().max(500).nullable().optional(),
+    phone: z.string().trim().max(40).nullable().optional(),
+    email: z.email().max(254).nullable().optional(),
+    logoUrl: httpUrl.nullable().optional(),
+    bannerUrl: httpUrl.nullable().optional(),
+    openingHours: openingHoursSchema.optional(),
+    socialLinks: socialLinksSchema.optional(),
     timezone: z.string().trim().min(1).max(100).optional(),
     taxRateBps: z.number().int().min(0).max(10_000).optional(),
     serviceChargeBps: z.number().int().min(0).max(10_000).optional(),
     acceptingOrders: z.boolean().optional(),
     etaOverrideMinutes: z.number().int().min(0).max(240).nullable().optional(),
+    deliveryEnabled: z.boolean().optional(),
+    deliveryFeeMinor: z.number().int().min(0).max(100_000).optional(),
+    deliveryFreeAboveMinor: z
+      .number()
+      .int()
+      .min(0)
+      .max(10_000_000)
+      .nullable()
+      .optional(),
+    deliveryMinOrderMinor: z.number().int().min(0).max(1_000_000).optional(),
+    deliveryEtaMinutes: z.number().int().min(0).max(240).nullable().optional(),
     notice: z.string().trim().max(500).nullable().optional(),
     noticeUntil: z.string().trim().min(1).nullable().optional(),
   })
@@ -78,14 +100,21 @@ export const listBranchesContract = {
 export const updateBranchContract = {
   method: "PATCH" as const,
   path: "/api/v1/admin/branches/[branchId]",
-  summary: "Update branch identity, tax/service rates and service notice.",
-  auth: adminAuth,
+  summary:
+    "Update a branch profile (contact, hours, links), tax/service rates and service notice.",
+  auth: profileAuth,
   params: branchParams,
   body: updateBranchBody,
   errors: branchErrors,
   doc: {
     body: {
       name: "Acme Bistro - Main",
+      description: "Seasonal neighbourhood bistro.",
+      address: "12 Main Street, Springfield",
+      phone: "+15550100",
+      email: "hello@acme.test",
+      openingHours: { mon: { open: "09:00", close: "22:00" } },
+      socialLinks: { instagram: "https://instagram.com/acme" },
       taxRateBps: 825,
       serviceChargeBps: 1000,
       acceptingOrders: true,
@@ -96,6 +125,14 @@ export const updateBranchContract = {
       data: {
         id: "br_01HX",
         name: "Acme Bistro - Main",
+        description: "Seasonal neighbourhood bistro.",
+        address: "12 Main Street, Springfield",
+        phone: "+15550100",
+        email: "hello@acme.test",
+        logoUrl: null,
+        bannerUrl: null,
+        openingHours: { mon: { open: "09:00", close: "22:00" } },
+        socialLinks: { instagram: "https://instagram.com/acme" },
         timezone: "America/Los_Angeles",
         currency: "USD",
         taxRateBps: 825,

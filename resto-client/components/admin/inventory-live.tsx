@@ -41,6 +41,8 @@ type Tab = "ingredients" | "recipes" | "movements"
 export function InventoryLive() {
   const [tab, setTab] = React.useState<Tab>("ingredients")
   const [adding, setAdding] = React.useState(false)
+  const stock = useAdminIngredients()
+  const lowStockCount = (stock.data ?? []).filter((item) => item.lowStock).length
 
   return (
     <div>
@@ -55,6 +57,28 @@ export function InventoryLive() {
           ) : undefined
         }
       />
+
+      {lowStockCount > 0 && (
+        <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-destructive">
+              {lowStockCount} ingredient{lowStockCount === 1 ? "" : "s"} at or below
+              reorder level
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Review stock and record waste or receipts.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 rounded-lg text-xs"
+            onClick={() => setTab("ingredients")}
+          >
+            Review
+          </Button>
+        </div>
+      )}
 
       <div className="mb-4 flex gap-1.5">
         {(
@@ -88,7 +112,10 @@ export function InventoryLive() {
 function IngredientsTab() {
   const query = useAdminIngredients()
   const [lowOnly, setLowOnly] = React.useState(false)
-  const [movingFor, setMovingFor] = React.useState<AdminIngredient | null>(null)
+  const [moving, setMoving] = React.useState<{
+    ingredient: AdminIngredient
+    type: "receipt" | "waste" | "adjustment" | "returned"
+  } | null>(null)
 
   const ingredients = query.data ?? []
   const shown = lowOnly ? ingredients.filter((item) => item.lowStock) : ingredients
@@ -159,14 +186,28 @@ function IngredientsTab() {
                   </Badge>
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-8 rounded-lg"
-                    onClick={() => setMovingFor(item)}
-                  >
-                    Movement
-                  </Button>
+                  <div className="flex justify-end gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 rounded-lg text-xs"
+                      onClick={() =>
+                        setMoving({ ingredient: item, type: "waste" })
+                      }
+                    >
+                      Waste
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 rounded-lg"
+                      onClick={() =>
+                        setMoving({ ingredient: item, type: "receipt" })
+                      }
+                    >
+                      Movement
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -174,7 +215,12 @@ function IngredientsTab() {
         </table>
       </div>
 
-      <MovementDialog ingredient={movingFor} onClose={() => setMovingFor(null)} />
+      <MovementDialog
+        key={moving ? moving.ingredient.id + moving.type : "closed"}
+        ingredient={moving?.ingredient ?? null}
+        initialType={moving?.type ?? "receipt"}
+        onClose={() => setMoving(null)}
+      />
     </div>
   )
 }
@@ -583,15 +629,17 @@ function AddIngredientDialog({ open, onClose }: { open: boolean; onClose: () => 
 
 function MovementDialog({
   ingredient,
+  initialType,
   onClose,
 }: {
   ingredient: AdminIngredient | null
+  initialType: "receipt" | "waste" | "adjustment" | "returned"
   onClose: () => void
 }) {
   const record = useRecordMovement()
-  const [type, setType] = React.useState<"receipt" | "waste" | "adjustment" | "returned">(
-    "receipt",
-  )
+  const [type, setType] = React.useState<
+    "receipt" | "waste" | "adjustment" | "returned"
+  >(initialType)
   const [delta, setDelta] = React.useState("")
   const [reason, setReason] = React.useState("")
 
@@ -604,7 +652,7 @@ function MovementDialog({
         if (!next) {
           setDelta("")
           setReason("")
-          setType("receipt")
+          setType(initialType)
           onClose()
         }
       }}

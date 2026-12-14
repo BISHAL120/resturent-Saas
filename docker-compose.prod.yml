@@ -1,0 +1,130 @@
+# Production stack for RestoOS.
+#
+#   cp .env.production.example .env.production   # then fill every value
+#   docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+#
+# Only the client (3000) and server (4000) ports are published. Put a TLS
+# reverse proxy in front of both; Postgres, the worker and the migrate job stay
+# on the internal network. See DEPLOYMENT.md.
+name: restos
+
+x-api: &api
+  image: restos-api:${IMAGE_TAG:-latest}
+  build:
+    context: ./resto-server
+    target: runtime
+  env_file:
+    - .env.production
+  restart: unless-stopped
+  # `backend` is internal (database only). `edge` carries egress for payment
+  # providers, SMTP/SMS and the published HTTP port.
+  networks:
+    - backend
+    - edge
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-resto}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: ${POSTGRES_DB:-resto}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-resto} -d ${POSTGRES_DB:-resto}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - backend
+
+  # One-shot schema migration. Runs before the server and worker start.
+  migrate:
+    <<: *api
+    command: ["./node_modules/.bin/prisma", "migrate", "deploy"]
+    restart: "no"
+    # The API image healthcheck probes HTTP; this container never listens.
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  server:
+    <<: *api
+    environment:
+      JOBS_MODE: external
+      PORT: "4000"
+    ports:
+      - "${SERVER_PORT:-4000}:4000"
+    # Finish in-flight requests before SIGKILL on redeploy.
+    stop_grace_period: 20s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *api
+    # Same image as the server, different entrypoint.
+    command: ["node", "dist/worker.js"]
+    environment:
+      JOBS_MODE: external
+    # The API image healthcheck probes HTTP; the worker has no HTTP port.
+    healthcheck:
+      disable: true
+    # pg-boss finishes the current job before exiting.
+    stop_grace_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  client:
+    image: restos-client:${IMAGE_TAG:-latest}
+    build:
+      context: ./resto-client
+      args:
+        NEXT_PUBLIC_ROOT_DOMAIN: ${NEXT_PUBLIC_ROOT_DOMAIN:?set NEXT_PUBLIC_ROOT_DOMAIN in .env.production}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?set NEXT_PUBLIC_APP_URL in .env.production}
+        NEXT_PUBLIC_REALTIME_WS_URL: ${NEXT_PUBLIC_REALTIME_WS_URL:-}
+        NEXT_PUBLIC_PADDLE_CLIENT_TOKEN: ${NEXT_PUBLIC_PADDLE_CLIENT_TOKEN:-}
+        NEXT_PUBLIC_PADDLE_ENVIRONMENT: ${NEXT_PUBLIC_PADDLE_ENVIRONMENT:-sandbox}
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      # The same-origin /api proxy talks to the server over the compose network.
+      EXPRESS_API_URL: http://server:4000
+      # Only needed when the API runs with TRUST_TENANT_HEADER=true.
+      EXPRESS_PROXY_SECRET: ${TENANT_HEADER_SECRET:-}
+      NEXT_PUBLIC_ROOT_DOMAIN: ${NEXT_PUBLIC_ROOT_DOMAIN}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+      NEXT_PUBLIC_REALTIME_WS_URL: ${NEXT_PUBLIC_REALTIME_WS_URL:-}
+    ports:
+      - "${CLIENT_PORT:-3000}:3000"
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - edge
+
+volumes:
+  pgdata:
+
+networks:
+  edge:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true

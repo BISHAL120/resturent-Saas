@@ -44,21 +44,70 @@ export function tokenFor(reference: string): string | null {
 export function savedOrders(): SavedOrder[] {
   return read()
 }
-const TABLE_KEY = "rmp-guest-table-v1"
 
-/** Remember the QR table context across menu → cart → checkout. */
-export function rememberTable(tableId: string) {
+/** Drop this device's saved order links, e.g. when resetting a shared guest. */
+export function clearSavedOrders() {
+  if (typeof window === "undefined") return
   try {
-    window.sessionStorage.setItem(TABLE_KEY, tableId)
+    window.localStorage.removeItem(STORAGE_KEY)
   } catch {
-    // Storage unavailable.
+    // Storage unavailable — nothing persisted to clear.
   }
 }
 
-export function rememberedTable(): string | null {
+export type SavedPaymentAttempt = {
+  reference: string
+  attemptId: string
+  provider: string
+  createdAt: string
+}
+
+const PAYMENT_KEY = "rmp-guest-payments-v1"
+
+function readPayments(): SavedPaymentAttempt[] {
+  if (typeof window === "undefined") return []
   try {
-    return window.sessionStorage.getItem(TABLE_KEY)
+    const raw = window.localStorage.getItem(PAYMENT_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as SavedPaymentAttempt[]
+    return Array.isArray(parsed) ? parsed : []
   } catch {
-    return null
+    return []
   }
 }
+
+function writePayments(attempts: SavedPaymentAttempt[]) {
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.setItem(
+      PAYMENT_KEY,
+      JSON.stringify(attempts.slice(0, 50)),
+    )
+  } catch {
+    // Storage unavailable — the return page still re-checks the order.
+  }
+}
+
+export function savePaymentAttempt(input: {
+  reference: string
+  attemptId: string
+  provider: string
+}) {
+  const entry: SavedPaymentAttempt = {
+    ...input,
+    createdAt: new Date().toISOString(),
+  }
+  const existing = readPayments().filter(
+    (attempt) => attempt.reference !== input.reference,
+  )
+  writePayments([entry, ...existing])
+}
+
+export function paymentAttemptFor(
+  reference: string,
+): SavedPaymentAttempt | null {
+  return (
+    readPayments().find((attempt) => attempt.reference === reference) ?? null
+  )
+}
+

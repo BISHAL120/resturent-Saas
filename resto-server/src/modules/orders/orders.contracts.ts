@@ -7,6 +7,10 @@ const waiterAuth = { kind: "roles", roles: ["Waiter"] } as const
 const managerAuth = { kind: "roles", roles: ["Manager"] } as const
 const adminAuth = { kind: "roles", roles: ["Admin"] } as const
 const kitchenAuth = { kind: "roles", roles: ["Kitchen"] } as const
+const deliveryStaffAuth = {
+  kind: "roles",
+  roles: ["Admin", "Manager", "Waiter"],
+} as const
 
 export const orderIdParams = z
   .object({ orderId: z.string().min(1).max(64) })
@@ -39,6 +43,10 @@ export const addOrderItemsBody = z
 
 export const cancelOrderBody = z
   .object({ reason: z.string().trim().min(3).max(500) })
+  .strict()
+
+export const assignDeliveryBody = z
+  .object({ assigneeName: z.string().trim().min(1).max(100) })
   .strict()
 
 export const orderItemParams = z
@@ -268,6 +276,37 @@ export const kitchenReadyContract = {
   errors: [...orderErrors, "NOT_FOUND", "STATE_CONFLICT"] as const,
 }
 
+export const assignDeliveryContract = {
+  method: "POST" as const,
+  path: "/api/v1/staff/orders/[orderId]/delivery/assign",
+  summary: "Assign a courier to a delivery order.",
+  auth: deliveryStaffAuth,
+  params: orderIdParams,
+  body: assignDeliveryBody,
+  errors: [...orderErrors, "VALIDATION_ERROR", "NOT_FOUND", "STATE_CONFLICT"] as const,
+  doc: {
+    body: { assigneeName: "Rafiq" },
+  },
+}
+
+export const dispatchDeliveryContract = {
+  method: "POST" as const,
+  path: "/api/v1/staff/orders/[orderId]/delivery/out-for-delivery",
+  summary: "Mark a ready, assigned delivery order as out for delivery.",
+  auth: deliveryStaffAuth,
+  params: orderIdParams,
+  errors: [...orderErrors, "NOT_FOUND", "STATE_CONFLICT"] as const,
+}
+
+export const deliverOrderContract = {
+  method: "POST" as const,
+  path: "/api/v1/staff/orders/[orderId]/delivery/delivered",
+  summary: "Mark an out-for-delivery order delivered and complete it.",
+  auth: deliveryStaffAuth,
+  params: orderIdParams,
+  errors: [...orderErrors, "NOT_FOUND", "STATE_CONFLICT"] as const,
+}
+
 export const contracts = [
   createOrderContract,
   waiterListOrdersContract,
@@ -285,4 +324,7 @@ export const contracts = [
   kitchenTicketsContract,
   kitchenStartContract,
   kitchenReadyContract,
+  assignDeliveryContract,
+  dispatchDeliveryContract,
+  deliverOrderContract,
 ] as const

@@ -25,7 +25,6 @@ import {
   useSessionOrders,
   useWaiterMenu,
   useWaiterTable,
-  type WaiterCategory,
   type WaiterMenuItem,
   type WaiterOrder,
 } from "./queries/live"

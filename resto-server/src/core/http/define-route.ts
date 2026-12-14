@@ -137,6 +137,10 @@ export function defineRoute<
         ip: clientIp(req),
       })
 
+      // Controllers that stream a non-JSON body (CSV exports) own the
+      // response; do not wrap it in the JSON envelope afterwards.
+      if (res.headersSent) return
+
       res
         .status(contract.successStatus ?? 200)
         .set(baseHeaders(requestId))

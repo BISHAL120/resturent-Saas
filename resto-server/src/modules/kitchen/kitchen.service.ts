@@ -11,6 +11,7 @@ export type KitchenItemDto = {
   orderId: string
   publicReference: string
   tableLabel: string | null
+  channel: string
   name: string
   quantity: number
   notes: string | null
@@ -38,6 +39,7 @@ export async function getKitchenTickets(
       orderId: row.order.id,
       publicReference: row.order.publicReference,
       tableLabel: row.order.tableSession?.table.label ?? null,
+      channel: row.order.channel,
       name: row.nameSnapshot,
       quantity: row.quantity,
       notes: row.notes,

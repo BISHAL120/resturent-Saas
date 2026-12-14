@@ -35,6 +35,7 @@ export const createItemBody = z
     priceMinor,
     station: z.string().trim().min(1).max(40).optional(),
     available: z.boolean().optional(),
+    featured: z.boolean().optional(),
     position: position.optional(),
   })
   .strict()
@@ -47,6 +48,7 @@ export const updateItemBody = z
     priceMinor: priceMinor.optional(),
     station: z.string().trim().min(1).max(40).optional(),
     available: z.boolean().optional(),
+    featured: z.boolean().optional(),
     position: position.optional(),
   })
   .strict()

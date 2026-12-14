@@ -91,11 +91,11 @@ List the workspace's branches.
 
 ### PATCH /api/v1/admin/branches/[branchId]
 
-Update branch identity, tax/service rates and service notice.
+Update a branch profile (contact, hours, links), tax/service rates and service notice.
 
 | Property | Value |
 |---|---|
-| Auth | Admin |
+| Auth | Admin or Manager |
 | Success status | 200 |
 | Rate limit | default |
 
@@ -110,21 +110,34 @@ Update branch identity, tax/service rates and service notice.
 | field | type | required | constraints |
 |---|---|---|---|
 | name | string | no | min 1, max 100 |
+| description | string / null | no |  |
+| address | string / null | no |  |
+| phone | string / null | no |  |
+| email | string / null | no |  |
+| logoUrl | string / null | no |  |
+| bannerUrl | string / null | no |  |
+| openingHours | object | no |  |
+| socialLinks | object | no |  |
 | timezone | string | no | min 1, max 100 |
 | taxRateBps | integer | no | min 0, max 10000 |
 | serviceChargeBps | integer | no | min 0, max 10000 |
 | acceptingOrders | boolean | no |  |
 | etaOverrideMinutes | integer / null | no |  |
+| deliveryEnabled | boolean | no |  |
+| deliveryFeeMinor | integer | no | min 0, max 100000 |
+| deliveryFreeAboveMinor | integer / null | no |  |
+| deliveryMinOrderMinor | integer | no | min 0, max 1000000 |
+| deliveryEtaMinutes | integer / null | no |  |
 | notice | string / null | no |  |
 | noticeUntil | string / null | no |  |
 
 **Example request**
 
-    {"name":"Acme Bistro - Main","taxRateBps":825,"serviceChargeBps":1000,"acceptingOrders":true,"notice":"Kitchen closes at 22:30"}
+    {"name":"Acme Bistro - Main","description":"Seasonal neighbourhood bistro.","address":"12 Main Street, Springfield","phone":"+15550100","email":"hello@acme.test","openingHours":{"mon":{"open":"09:00","close":"22:00"}},"socialLinks":{"instagram":"https://instagram.com/acme"},"taxRateBps":825,"serviceChargeBps":1000,"acceptingOrders":true,"notice":"Kitchen closes at 22:30"}
 
 **Success response**
 
-    {"success":true,"data":{"id":"br_01HX","name":"Acme Bistro - Main","timezone":"America/Los_Angeles","currency":"USD","taxRateBps":825,"serviceChargeBps":1000,"acceptingOrders":true,"etaOverrideMinutes":null,"notice":"Kitchen closes at 22:30","noticeUntil":null}}
+    {"success":true,"data":{"id":"br_01HX","name":"Acme Bistro - Main","description":"Seasonal neighbourhood bistro.","address":"12 Main Street, Springfield","phone":"+15550100","email":"hello@acme.test","logoUrl":null,"bannerUrl":null,"openingHours":{"mon":{"open":"09:00","close":"22:00"}},"socialLinks":{"instagram":"https://instagram.com/acme"},"timezone":"America/Los_Angeles","currency":"USD","taxRateBps":825,"serviceChargeBps":1000,"acceptingOrders":true,"etaOverrideMinutes":null,"notice":"Kitchen closes at 22:30","noticeUntil":null}}
 
 **Errors**
 
@@ -377,6 +390,101 @@ Update an employee record.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/exports/customers
+
+Download the customer list as CSV (up to 5000 records).
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Success response**
+
+    "customer_id,name,phone,email,visits,total_spent_minor,...\r\ncus_01HX,Ayesha,+8801700000001,ayesha@example.com,6,48200,...\r\n"
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/exports/orders
+
+Download orders as CSV for a date range (all matching records, up to 5000).
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Headers**
+
+| header | requirement |
+|---|---|
+| Accept | text/csv |
+
+**Query parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| from | string | no | min 1 |
+| to | string | no | min 1 |
+
+**Success response**
+
+    "reference,placed_at,status,channel,table,guest_name,...\r\nORD-4F2A9C,2026-01-01T12:00:00.000Z,completed,takeaway,,A Guest,...\r\n"
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/exports/sales
+
+Download daily sales as CSV for a date range.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Query parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| from | string | no | min 1 |
+| to | string | no | min 1 |
+
+**Success response**
+
+    "date,orders,gross_minor\r\n2026-01-01,12,24500\r\n"
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 
 ---
 
@@ -948,6 +1056,7 @@ Create a menu item in one of the workspace's categories.
 | priceMinor | integer | yes | min 0, max 10000000 |
 | station | string | no | min 1, max 40 |
 | available | boolean | no |  |
+| featured | boolean | no |  |
 | position | integer | no | min 0, max 9999 |
 
 **Success response**
@@ -1023,6 +1132,7 @@ Update a menu item's details, price, station or category.
 | priceMinor | integer | no | min 0, max 10000000 |
 | station | string | no | min 1, max 40 |
 | available | boolean | no |  |
+| featured | boolean | no |  |
 | position | integer | no | min 0, max 9999 |
 
 **Success response**
@@ -1438,6 +1548,12 @@ Refund part or all of a captured payment (Admin only).
 | Success status | 200 |
 | Rate limit | default |
 
+**Headers**
+
+| header | requirement |
+|---|---|
+| Idempotency-Key | optional; when supplied, replay returns the original refund |
+
 **Path parameters**
 
 | field | type | required | constraints |
@@ -1450,6 +1566,10 @@ Refund part or all of a captured payment (Admin only).
 |---|---|---|---|
 | amountMinor | integer | yes | min 1, max 10000000 |
 | reason | string | yes | min 3, max 500 |
+
+**Example request**
+
+    {"amountMinor":1200,"reason":"Customer complaint"}
 
 **Success response**
 
@@ -1465,6 +1585,39 @@ Refund part or all of a captured payment (Admin only).
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 409 | IDEMPOTENCY_CONFLICT | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/reports/branches/comparison
+
+Per-branch sales, channel and payment comparison with period deltas.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Query parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| from | string | no | min 1 |
+| to | string | no | min 1 |
+
+**Success response**
+
+    {"success":true,"data":{"from":"2026-01-01T00:00:00.000Z","to":"2026-01-31T00:00:00.000Z","previousFrom":"2025-12-02T00:00:00.000Z","previousTo":"2026-01-01T00:00:00.000Z","mixedCurrency":false,"currencies":["USD"],"branches":[{"branchId":"br_main","name":"Main Dining","currency":"USD","orders":42,"cancelled":1,"grossMinor":128000,"discountMinor":4200,"netMinor":123800,"avgTicketMinor":2948,"channels":{"dine_in":30,"takeaway":8,"delivery":4},"delta":{"ordersPct":12.5,"grossPct":9.1,"netPct":8.8,"avgTicketPct":-3.1,"cancelledPct":null},"topItems":[{"menuItemId":"item_burger","name":"Grilled Chicken Burger","quantity":18,"revenueMinor":27900}],"payments":{"capturedMinor":120000,"refundedMinor":1200,"methods":[{"method":"card","count":30,"totalMinor":90000}]}}],"totals":{"currency":"USD","orders":42,"cancelled":1,"grossMinor":128000,"discountMinor":4200,"netMinor":123800,"avgTicketMinor":2948,"channels":{"dine_in":30,"takeaway":8,"delivery":4},"delta":{"ordersPct":12.5,"grossPct":9.1,"netPct":8.8,"avgTicketPct":-3.1,"cancelledPct":null}},"currencyTotals":[{"currency":"USD","orders":42,"cancelled":1,"grossMinor":128000,"discountMinor":4200,"netMinor":123800,"avgTicketMinor":2948,"channels":{"dine_in":30,"takeaway":8,"delivery":4},"delta":{"ordersPct":12.5,"grossPct":9.1,"netPct":8.8,"avgTicketPct":-3.1,"cancelledPct":null}}]}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1529,6 +1682,213 @@ Daily order counts and gross sales for a range.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/reservations
+
+List reservations with optional status and date range filters.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Query parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| status | enum(pending, confirmed, seated, completed, cancelled, no_show) | no |  |
+| from | string | no | min 1 |
+| to | string | no | min 1 |
+| limit | integer | no | min 1, max 200 |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+
+---
+
+### POST /api/v1/admin/reservations/[reservationId]/cancel
+
+Cancel a reservation with a reason, releasing its table.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| reservationId | string | yes | min 1, max 64 |
+
+**Request body** (application/json)
+
+| field | type | required | constraints |
+|---|---|---|---|
+| reason | string | yes | min 3, max 500 |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+
+---
+
+### POST /api/v1/admin/reservations/[reservationId]/confirm
+
+Confirm a pending reservation and hold its table.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| reservationId | string | yes | min 1, max 64 |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+
+---
+
+### POST /api/v1/admin/reservations/[reservationId]/seat
+
+Seat a reservation, opening the table session.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| reservationId | string | yes | min 1, max 64 |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/reviews
+
+List guest reviews, including hidden ones.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Query parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| status | enum(visible, hidden) | no |  |
+| limit | integer | no | min 1, max 100 |
+| cursor | string | no | min 1 |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+
+---
+
+### PATCH /api/v1/admin/reviews/[reviewId]
+
+Hide or unhide a guest review on the storefront.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| reviewId | string | yes | min 1, max 64 |
+
+**Request body** (application/json)
+
+| field | type | required | constraints |
+|---|---|---|---|
+| status | enum(visible, hidden) | yes |  |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 
 ---
 
@@ -1689,6 +2049,158 @@ Update workspace name, timezone and default currency.
 
 ---
 
+### GET /api/v1/admin/shifts
+
+List scheduled shifts for a date range, optionally for one employee.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Query parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| from | string | no | min 1 |
+| to | string | no | min 1 |
+| employeeId | string | no | min 1, max 64 |
+
+**Success response**
+
+    {"success":true,"data":[{"id":"sh_01HX","employeeId":"emp_01HX","employeeName":"Ayesha Rahman","startsAt":"2026-01-01T17:00:00.000Z","endsAt":"2026-01-02T01:00:00.000Z","roleTitle":"Waiter","station":"Floor","zone":"Main","notes":null,"status":"scheduled"}]}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+
+---
+
+### POST /api/v1/admin/shifts
+
+Schedule a shift for an employee.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 201 |
+| Rate limit | default |
+
+**Request body** (application/json)
+
+| field | type | required | constraints |
+|---|---|---|---|
+| employeeId | string | yes | min 1, max 64 |
+| startsAt | string | yes | min 1, max 64 |
+| endsAt | string | yes | min 1, max 64 |
+| roleTitle | string | no | max 60 |
+| station | string | no | max 60 |
+| zone | string | no | max 60 |
+| notes | string | no | max 500 |
+
+**Example request**
+
+    {"employeeId":"emp_01HX","startsAt":"2026-01-01T17:00:00.000Z","endsAt":"2026-01-02T01:00:00.000Z","roleTitle":"Waiter","station":"Floor"}
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+
+---
+
+### DELETE /api/v1/admin/shifts/[shiftId]
+
+Delete a shift.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| shiftId | string | yes | min 1, max 64 |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+
+---
+
+### PATCH /api/v1/admin/shifts/[shiftId]
+
+Reschedule or update a shift.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| shiftId | string | yes | min 1, max 64 |
+
+**Request body** (application/json)
+
+| field | type | required | constraints |
+|---|---|---|---|
+| startsAt | string | no | min 1, max 64 |
+| endsAt | string | no | min 1, max 64 |
+| roleTitle | string / null | no |  |
+| station | string / null | no |  |
+| zone | string / null | no |  |
+| notes | string / null | no |  |
+| status | enum(scheduled, completed, cancelled) | no |  |
+
+**Success response**
+
+    {"success":true,"data":{}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
+
+---
+
 ### GET /api/v1/admin/tables
 
 List tables with their open session, if any.
@@ -1819,4 +2331,97 @@ Rename, resize or move a table on the floor plan.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | DUPLICATE | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/tables/[tableId]/qr
+
+Read a table's current QR token, URL and status.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| tableId | string | yes | min 1, max 64 |
+
+**Success response**
+
+    {"success":true,"data":{"tableId":"tbl_01HX","version":2,"status":"active","token":"base64url(payload).base64url(hmac)","url":"https://demo.example.com/t/base64url(payload).base64url(hmac)","revokedAt":null,"ttlDays":0}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+
+---
+
+### POST /api/v1/admin/tables/[tableId]/qr
+
+Generate or rotate a table's QR token; previously printed codes stop resolving.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| tableId | string | yes | min 1, max 64 |
+
+**Success response**
+
+    {"success":true,"data":{"tableId":"tbl_01HX","version":2,"status":"active","token":"base64url(payload).base64url(hmac)","url":"https://demo.example.com/t/base64url(payload).base64url(hmac)","revokedAt":null,"ttlDays":0}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+
+---
+
+### POST /api/v1/admin/tables/[tableId]/qr/revoke
+
+Revoke the current table QR token without changing its version.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Path parameters**
+
+| field | type | required | constraints |
+|---|---|---|---|
+| tableId | string | yes | min 1, max 64 |
+
+**Success response**
+
+    {"success":true,"data":{"tableId":"tbl_01HX","version":2,"status":"revoked","token":"base64url(payload).base64url(hmac)","url":"https://demo.example.com/t/base64url(payload).base64url(hmac)","revokedAt":"2026-01-01T12:00:00.000Z","ttlDays":0}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |

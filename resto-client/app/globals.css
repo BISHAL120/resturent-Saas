@@ -450,3 +450,56 @@ html {
     scroll-behavior: auto !important;
   }
 }
+
+/* ────────────────────────────────────────────────────────────────────────
+   Table QR print view. The admin QR dialog marks its printable region with
+   `.qr-print-area`; every other element is hidden so only the label, code and
+   instructions reach the printer.
+   ──────────────────────────────────────────────────────────────────────── */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .qr-print-area,
+  .qr-print-area * {
+    visibility: visible !important;
+  }
+
+  /* The QR panel lives inside a Radix dialog. Neutralise its fixed/centred/
+     transformed shell so the print area is positioned against the page, not
+     the dialog box. */
+  [data-slot="dialog-overlay"] {
+    display: none !important;
+  }
+
+  [data-slot="dialog-content"] {
+    position: static !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .qr-print-area {
+    position: fixed !important;
+    inset: 0 !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 24px;
+    background: #ffffff;
+    color: #000000;
+    text-align: center;
+  }
+}
+
+@page {
+  margin: 12mm;
+}

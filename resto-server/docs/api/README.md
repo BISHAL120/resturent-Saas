@@ -49,12 +49,18 @@ Query parameters: `limit` (1–100, default 25) and `cursor` (opaque, from `next
 The error catalogue is in [errors.md](errors.md). Endpoint reference pages are
 generated from the route contracts; run `pnpm docs:api` to refresh them.
 
-## Manual payments
+## Payments
 
-There is no payment provider in this server. Staff record manual cash/card/wallet
-payments; Admins record refunds. The server maintains the payment ledger, balances
-and the `served + paid → completed` order transition. There are no checkout or
-webhook endpoints.
+Staff record manual cash/card/wallet payments and Admins record refunds. The
+server maintains the ledger, balances and the `served + paid → completed` order
+transition.
+
+Optional online checkout is available when provider keys are configured: BDT
+orders route to UddoktaPay and other currencies to Paddle. An order is marked
+paid only after a signature-verified Paddle webhook or a server-side UddoktaPay
+verify whose amount matches the attempt; callbacks and redirects alone never
+change money. Provider callbacks are under `/api/v1/payments/webhooks/*`; the
+UddoktaPay return target redirects to the client order page.
 
 ## Hosts in development
 

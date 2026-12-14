@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { apiFetch } from "@/lib/api/client"
+import { usePollingInterval } from "@/lib/realtime/store"
 
 export type ManagerTable = {
   id: string
@@ -26,6 +27,9 @@ export type ManagerOrder = {
   paymentStatus: string
   channel: string
   totalMinor: number
+  deliveryFeeMinor: number
+  deliveryStatus: string | null
+  deliveryAssigneeName: string | null
   currency: string
   placedAt: string
   items: Array<{ id: string; nameSnapshot: string; quantity: number; status: string }>
@@ -52,6 +56,21 @@ export type ManagerOrderDetail = {
   serviceChargeMinor: number
   tipMinor: number
   discountMinor: number
+  deliveryFeeMinor: number
+  deliveryAddress: {
+    line1: string
+    line2?: string
+    area: string
+    city: string
+    postcode?: string
+    landmark?: string
+  } | null
+  deliveryInstructions: string | null
+  deliveryStatus: string | null
+  deliveryAssigneeName: string | null
+  deliveryAssignedAt: string | null
+  deliveryOutForDeliveryAt: string | null
+  deliveryDeliveredAt: string | null
   acceptedAt: string | null
   readyAt: string | null
   servedAt: string | null
@@ -107,20 +126,22 @@ export const managerKeys = {
 }
 
 export function useManagerFloor() {
+  const interval = usePollingInterval(10_000)
   return useQuery({
     queryKey: managerKeys.floor,
     queryFn: () => apiFetch<ManagerTable[]>("/api/v1/manager/floor"),
-    refetchInterval: 10_000,
+    refetchInterval: interval,
     staleTime: 0,
   })
 }
 
 export function useManagerLiveOrders(status?: string) {
+  const interval = usePollingInterval(10_000)
   const query = status && status !== "all" ? "?status=" + status + "&limit=50" : "?limit=50"
   return useQuery({
     queryKey: [...managerKeys.orders, status ?? "all"],
     queryFn: () => apiFetch<ManagerOrderPage>("/api/v1/manager/orders" + query),
-    refetchInterval: 10_000,
+    refetchInterval: interval,
     staleTime: 0,
   })
 }
@@ -152,6 +173,50 @@ export function useCancelOrder() {
   })
 }
 
+export function useAssignDelivery(orderId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (assigneeName: string) =>
+      apiFetch("/api/v1/staff/orders/" + orderId + "/delivery/assign", {
+        method: "POST",
+        json: { assigneeName },
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: managerKeys.orders })
+      void queryClient.invalidateQueries({ queryKey: managerKeys.order(orderId) })
+    },
+  })
+}
+
+export function useDispatchDelivery(orderId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      apiFetch(
+        "/api/v1/staff/orders/" + orderId + "/delivery/out-for-delivery",
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: managerKeys.orders })
+      void queryClient.invalidateQueries({ queryKey: managerKeys.order(orderId) })
+    },
+  })
+}
+
+export function useDeliverOrder(orderId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      apiFetch("/api/v1/staff/orders/" + orderId + "/delivery/delivered", {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: managerKeys.orders })
+      void queryClient.invalidateQueries({ queryKey: managerKeys.order(orderId) })
+    },
+  })
+}
+
 export function useClearTable() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -165,22 +230,24 @@ export function useClearTable() {
   })
 }
 export function useManagerOrder(orderId: string) {
+  const interval = usePollingInterval(10_000)
   return useQuery({
     queryKey: managerKeys.order(orderId),
     queryFn: () => apiFetch<ManagerOrderDetail>("/api/v1/manager/orders/" + orderId),
-    refetchInterval: 10_000,
+    refetchInterval: interval,
     staleTime: 0,
   })
 }
 
 export function useManagerPayments() {
+  const interval = usePollingInterval(15_000)
   return useQuery({
     queryKey: managerKeys.payments,
     queryFn: () =>
       apiFetch<{ items: ManagerPayment[]; nextCursor: string | null }>(
         "/api/v1/manager/payments?limit=50",
       ),
-    refetchInterval: 15_000,
+    refetchInterval: interval,
     staleTime: 0,
   })
 }
@@ -258,6 +325,7 @@ export function useUpdateManagerOperations() {
 }
 
 export function useManagerActivity(action: string) {
+  const interval = usePollingInterval(15_000)
   const params = new URLSearchParams({ limit: "50" })
   if (action) params.set("action", action)
   return useQuery({
@@ -266,7 +334,7 @@ export function useManagerActivity(action: string) {
       apiFetch<{ items: ManagerAuditRow[]; nextCursor: string | null }>(
         "/api/v1/manager/activity?" + params.toString(),
       ),
-    refetchInterval: 15_000,
+    refetchInterval: interval,
     staleTime: 0,
   })
 }

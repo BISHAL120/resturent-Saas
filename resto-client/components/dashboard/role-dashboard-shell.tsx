@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client"
 import { ALL_ROLES, dashboardPathFor, type RoleName, contains } from "@/lib/rbac"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { NotificationBell } from "@/components/staff/notification-bell"
 
 interface RoleDashboardShellProps {
   currentRole: RoleName
@@ -23,7 +24,6 @@ interface RoleDashboardShellProps {
 export function RoleDashboardShell({
   currentRole,
   tenantName,
-  tenantSlug,
   user,
   userRoles,
   children,
@@ -85,6 +85,7 @@ export function RoleDashboardShell({
         </div>
 
         <div className="flex items-center gap-3">
+          <NotificationBell />
           <div className="hidden sm:flex flex-col text-right">
             <span className="text-xs font-medium leading-none">{user.name}</span>
             <span className="text-[11px] text-muted-foreground mt-0.5">{user.email}</span>

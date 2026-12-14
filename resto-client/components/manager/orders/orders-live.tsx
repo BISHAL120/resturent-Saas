@@ -9,6 +9,8 @@ import { EmptyState } from "@/components/dashboard/empty-state"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { deliveryStatusLabel } from "@/lib/delivery"
+import { fulfillmentLabel } from "@/lib/storefront"
 import { useNow } from "@/lib/use-now"
 
 import { filterOrders, minutesSince, statusTone } from "../live-format"
@@ -125,6 +127,11 @@ export function OrdersLive() {
                   >
                     {order.status}
                   </span>
+                  {order.channel === "delivery" && (
+                    <span className="rounded-md border border-primary/30 bg-primary/5 px-2 py-0.5 text-[11px] font-medium text-primary">
+                      {deliveryStatusLabel(order.deliveryStatus)}
+                    </span>
+                  )}
                 </div>
                 <p className="text-sm">
                   {order.items.length} item{order.items.length === 1 ? "" : "s"} ·{" "}
@@ -136,7 +143,10 @@ export function OrdersLive() {
                   {now === null
                     ? "—"
                     : minutesSince(order.placedAt, now) + "m"}{" "}
-                  ago · {order.channel}
+                  ago · {fulfillmentLabel(order.channel)}
+                  {order.deliveryAssigneeName
+                    ? " · " + order.deliveryAssigneeName
+                    : ""}
                 </p>
               </div>
 

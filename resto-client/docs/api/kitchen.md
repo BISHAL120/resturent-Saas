@@ -1,6 +1,6 @@
 # Kitchen API
 
-Generated from route contracts. Do not edit by hand - run pnpm docs:api.
+Generated from route contracts. Do not edit by hand - run `pnpm docs:api`.
 
 All responses use the envelope documented in [README.md](README.md).
 
@@ -34,7 +34,6 @@ Mark a preparing item ready for service.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -68,7 +67,6 @@ Start preparing a pending item on an accepted order.
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |
 
 ---
 
@@ -94,4 +92,3 @@ Read open kitchen items grouped by station.
 | 403 | FORBIDDEN | see [error catalogue](../errors.md) |
 | 403 | SUBSCRIPTION_INACTIVE | see [error catalogue](../errors.md) |
 | 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 403 | TENANT_MISMATCH | see [error catalogue](../errors.md) |

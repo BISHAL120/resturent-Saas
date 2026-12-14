@@ -10,7 +10,9 @@ import Link from "next/link"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { deliveryStatusLabel, formatDeliveryAddress } from "@/lib/delivery"
 import { formatMoney } from "@/lib/format"
+import { fulfillmentLabel } from "@/lib/storefront"
 
 import { ReasonDialog } from "@/components/shared/reason-dialog"
 import { useAdminOrder, useCancelAdminOrder } from "./queries/orders"
@@ -48,7 +50,7 @@ export function OrderDetailLive({ orderId }: { orderId: string }) {
         subtitle={
           formatMoney(order.totalMinor, order.currency) +
           " · " +
-          order.channel +
+          fulfillmentLabel(order.channel) +
           " · " +
           order.paymentStatus
         }
@@ -72,6 +74,12 @@ export function OrderDetailLive({ orderId }: { orderId: string }) {
         <Badge variant="secondary" className="capitalize">
           {order.paymentStatus}
         </Badge>
+        <Badge variant="outline">{fulfillmentLabel(order.channel)}</Badge>
+        {order.channel === "delivery" && (
+          <Badge variant="secondary" className="capitalize">
+            {deliveryStatusLabel(order.deliveryStatus)}
+          </Badge>
+        )}
         <span className="text-xs text-muted-foreground">
           Placed {order.placedAt.slice(0, 16).replace("T", " ")}
         </span>
@@ -79,6 +87,25 @@ export function OrderDetailLive({ orderId }: { orderId: string }) {
 
       {order.note && (
         <p className="rounded-xl bg-muted/40 px-3 py-2 text-sm">{order.note}</p>
+      )}
+
+      {order.channel === "delivery" && (
+        <div className="rounded-2xl border border-border bg-card p-4 text-sm space-y-1.5">
+          <h2 className="font-semibold">Delivery</h2>
+          {formatDeliveryAddress(order.deliveryAddress) && (
+            <p>{formatDeliveryAddress(order.deliveryAddress)}</p>
+          )}
+          {order.deliveryInstructions && (
+            <p className="text-xs text-muted-foreground">
+              Instructions: {order.deliveryInstructions}
+            </p>
+          )}
+          {order.deliveryAssigneeName && (
+            <p className="text-xs text-muted-foreground">
+              Courier: {order.deliveryAssigneeName}
+            </p>
+          )}
+        </div>
       )}
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
@@ -123,6 +150,12 @@ export function OrderDetailLive({ orderId }: { orderId: string }) {
         <Row label="Tax" value={formatMoney(order.taxMinor, order.currency)} />
         <Row label="Service" value={formatMoney(order.serviceChargeMinor, order.currency)} />
         <Row label="Tip" value={formatMoney(order.tipMinor, order.currency)} />
+        {order.channel === "delivery" && (
+          <Row
+            label="Delivery fee"
+            value={formatMoney(order.deliveryFeeMinor, order.currency)}
+          />
+        )}
         {order.discountMinor > 0 && (
           <Row label="Discount" value={"−" + formatMoney(order.discountMinor, order.currency)} />
         )}

@@ -20,7 +20,7 @@ export function CartView() {
   const cart = useCart()
   const menu = useGuestMenu()
   const items = cartLines(cart.items)
-  const quote = useGuestQuote(items, cart.offerCode, items.length > 0)
+  const quote = useGuestQuote(items, cart.offerCode, false, items.length > 0)
   const [offerDraft, setOfferDraft] = React.useState(cart.offerCode ?? "")
 
   const categories = menu.data?.categories ?? []

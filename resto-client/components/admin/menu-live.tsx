@@ -38,6 +38,7 @@ export function MenuLive() {
   const deleteCategory = useDeleteCategory()
   const deleteItem = useDeleteItem()
   const availability = useSetItemAvailability()
+  const feature = useUpdateItem()
 
   const [categoryId, setCategoryId] = React.useState<string | null>(null)
   const [adding, setAdding] = React.useState(false)
@@ -134,7 +135,14 @@ export function MenuLive() {
                   {active.items.map((item) => (
                     <tr key={item.id}>
                       <td className="px-4 py-3">
-                        <p className="font-medium">{item.name}</p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="font-medium">{item.name}</p>
+                          {item.featured && (
+                            <Badge variant="outline" className="text-[10px]">
+                              Featured
+                            </Badge>
+                          )}
+                        </div>
                         {item.description && (
                           <p className="text-xs text-muted-foreground">{item.description}</p>
                         )}
@@ -169,6 +177,20 @@ export function MenuLive() {
                           </Button>
                           <Button
                             size="sm"
+                            variant="outline"
+                            className="h-8 rounded-lg"
+                            disabled={feature.isPending}
+                            onClick={() =>
+                              feature.mutate({
+                                itemId: item.id,
+                                featured: !item.featured,
+                              })
+                            }
+                          >
+                            {item.featured ? "Unfeature" : "Feature"}
+                          </Button>
+                          <Button
+                            size="sm"
                             variant="ghost"
                             className="h-8 rounded-lg"
                             onClick={() => setEditing(item)}
@@ -194,10 +216,16 @@ export function MenuLive() {
         </div>
       )}
 
-      {(deleteCategory.isError || deleteItem.isError || availability.isError) && (
+      {(deleteCategory.isError ||
+        deleteItem.isError ||
+        availability.isError ||
+        feature.isError) && (
         <p className="mt-3 text-xs text-destructive">
-          {((deleteCategory.error ?? deleteItem.error ?? availability.error) as Error | null)
-            ?.message ?? "Could not update the menu."}
+          {((deleteCategory.error ??
+            deleteItem.error ??
+            availability.error ??
+            feature.error) as Error | null)?.message ??
+            "Could not update the menu."}
         </p>
       )}
 
@@ -263,6 +291,7 @@ function emptyItem(categoryId: string): AdminMenuItem {
     priceMinor: 0,
     station: "Main",
     available: true,
+    featured: false,
     soldOutUntil: null,
     position: 0,
   }

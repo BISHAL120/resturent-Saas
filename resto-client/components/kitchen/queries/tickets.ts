@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { apiFetch } from "@/lib/api/client"
+import { usePollingInterval } from "@/lib/realtime/store"
 
 import type { KitchenStation } from "../types"
 
@@ -11,10 +12,11 @@ export const kitchenKeys = {
 }
 
 export function useKitchenTickets() {
+  const interval = usePollingInterval(5_000)
   return useQuery({
     queryKey: kitchenKeys.tickets,
     queryFn: () => apiFetch<KitchenStation[]>("/api/v1/kitchen/tickets"),
-    refetchInterval: 5_000,
+    refetchInterval: interval,
     staleTime: 0,
     retry: 1,
   })

@@ -394,6 +394,14 @@ function NavIcon({ name, active }: { name: string; active: boolean }) {
           <path d="M11 8a3 3 0 1 1-6 0" />
         </svg>
       )
+    case "Branches":
+      return (
+        <svg viewBox="0 0 16 16" className={cls} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+          <path d="M2 13V6.5L8 3l6 3.5V13" />
+          <path d="M6 13V9h4v4" />
+          <path d="M2 13h12" />
+        </svg>
+      )
     case "Staff":
       return (
         <svg viewBox="0 0 16 16" className={cls} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
