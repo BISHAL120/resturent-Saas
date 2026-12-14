@@ -13,6 +13,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatMoney } from "@/lib/format"
 import { statusTone } from "@/components/manager/live-format"
+import { deliveryStatusLabel } from "@/lib/delivery"
+import { fulfillmentLabel } from "@/lib/storefront"
 import { minutesSince } from "@/lib/time"
 import { useNow } from "@/lib/use-now"
 
@@ -96,6 +98,12 @@ export function OrdersAdminLive() {
                     >
                       {order.publicReference}
                     </Link>
+                    <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                      {fulfillmentLabel(order.channel)}
+                      {order.channel === "delivery"
+                        ? " · " + deliveryStatusLabel(order.deliveryStatus)
+                        : ""}
+                    </span>
                   </td>
                   <td className="px-4 py-3">
                     <span
