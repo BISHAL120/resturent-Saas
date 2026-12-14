@@ -12,6 +12,7 @@ export type AdminMenuItem = {
   priceMinor: number
   station: string
   available: boolean
+  featured: boolean
   soldOutUntil: string | null
   position: number
 }
@@ -86,6 +87,7 @@ export function useUpdateItem() {
       priceMinor?: number
       station?: string
       categoryId?: string
+      featured?: boolean
     }) =>
       apiFetch("/api/v1/admin/menu/items/" + input.itemId, {
         method: "PATCH",
@@ -94,6 +96,7 @@ export function useUpdateItem() {
           ...(input.priceMinor !== undefined ? { priceMinor: input.priceMinor } : {}),
           ...(input.station !== undefined ? { station: input.station } : {}),
           ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
+          ...(input.featured !== undefined ? { featured: input.featured } : {}),
         },
       }),
     onSuccess: invalidate,
