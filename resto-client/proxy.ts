@@ -43,7 +43,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://images.unsplash.com",
     "font-src 'self' data:",
-    "connect-src 'self'" + (isDev ? " ws: wss:" : ""),
+    "connect-src 'self'" +
+      (isDev
+        ? " ws: wss:"
+        : process.env.NEXT_PUBLIC_REALTIME_WS_URL
+          ? ` ${process.env.NEXT_PUBLIC_REALTIME_WS_URL}`
+          : ""),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

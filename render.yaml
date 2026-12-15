@@ -1,0 +1,68 @@
+# Render Blueprint — TESTING deployment (free tier).
+# Client host resto-demo-client.onrender.com doubles as the demo tenant
+# slug (tenant routing is subdomain-based, root domain = onrender.com).
+# Free caveats: services spin down after 15 min idle; free Postgres
+# expires after 30 days. Not production.
+databases:
+  - name: resto-demo-db
+    plan: free
+    databaseName: resto
+    user: resto
+
+services:
+  - type: web
+    name: resto-demo-server
+    runtime: node
+    plan: free
+    rootDir: resto-server
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm db:deploy && pnpm db:seed && pnpm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: resto-demo-db
+          property: connectionString
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: BETTER_AUTH_URL
+        value: https://resto-demo-client.onrender.com
+      - key: ROOT_DOMAIN
+        value: onrender.com
+      - key: CORS_ORIGINS
+        value: https://resto-demo-client.onrender.com
+      - key: TRUSTED_ORIGINS
+        value: https://resto-demo-client.onrender.com,https://*.onrender.com
+      - key: TRUST_PROXY
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DEMO_SLUG
+        value: resto-demo-client
+      - key: JOBS_MODE
+        value: inprocess
+      - key: PAYMENTS_PUBLIC_BASE_URL
+        value: https://resto-demo-server.onrender.com
+      - key: BILLING_CLIENT_RETURN_URL
+        value: https://resto-demo-client.onrender.com/admin/billing
+
+  - type: web
+    name: resto-demo-client
+    runtime: node
+    plan: free
+    rootDir: resto-client
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_ROOT_DOMAIN
+        value: onrender.com
+      - key: NEXT_PUBLIC_APP_URL
+        value: https://resto-demo-client.onrender.com
+      - key: EXPRESS_API_URL
+        value: https://resto-demo-server.onrender.com
+      - key: NEXT_PUBLIC_REALTIME_WS_URL
+        value: wss://resto-demo-server.onrender.com

@@ -17,7 +17,9 @@ import { hashPassword } from "better-auth/crypto"
 import { prisma } from "@/lib/prisma"
 import { priceOrder, type PricedLineInput } from "@/modules/orders/orders.rules"
 
-const DEMO_SLUG = "demo"
+// Overridable for hosts where the tenant slug comes from the service
+// subdomain (e.g. Render: resto-demo-client.onrender.com).
+const DEMO_SLUG = process.env.DEMO_SLUG?.trim() || "demo"
 
 const demoUsers = [
   {
