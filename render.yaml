@@ -1,6 +1,6 @@
 # Render Blueprint — TESTING deployment (free tier).
-# Client host resto-demo-client.onrender.com doubles as the demo tenant
-# slug (tenant routing is subdomain-based, root domain = onrender.com).
+# Custom domain globalsofthub.com + wildcard on the client service;
+# each restaurant gets {slug}.globalsofthub.com, demo at demo.globalsofthub.com.
 # Free caveats: services spin down after 15 min idle; free Postgres
 # expires after 30 days. Not production.
 databases:
@@ -28,25 +28,25 @@ services:
       - key: BETTER_AUTH_SECRET
         generateValue: true
       - key: BETTER_AUTH_URL
-        value: https://resto-demo-client.onrender.com
+        value: https://globalsofthub.com
       - key: ROOT_DOMAIN
-        value: onrender.com
+        value: globalsofthub.com
       - key: CORS_ORIGINS
-        value: https://resto-demo-client.onrender.com
+        value: https://globalsofthub.com,https://*.globalsofthub.com
       - key: TRUSTED_ORIGINS
-        value: https://resto-demo-client.onrender.com,https://*.onrender.com
+        value: https://globalsofthub.com,https://*.globalsofthub.com
       - key: TRUST_PROXY
         value: "true"
       - key: COOKIE_SECURE
         value: "true"
       - key: DEMO_SLUG
-        value: resto-demo-client
+        value: demo
       - key: JOBS_MODE
         value: inprocess
       - key: PAYMENTS_PUBLIC_BASE_URL
         value: https://resto-demo-server.onrender.com
       - key: BILLING_CLIENT_RETURN_URL
-        value: https://resto-demo-client.onrender.com/admin/billing
+        value: https://demo.globalsofthub.com/admin/billing
 
   - type: web
     name: resto-demo-client
@@ -59,9 +59,9 @@ services:
       - key: NODE_ENV
         value: production
       - key: NEXT_PUBLIC_ROOT_DOMAIN
-        value: onrender.com
+        value: globalsofthub.com
       - key: NEXT_PUBLIC_APP_URL
-        value: https://resto-demo-client.onrender.com
+        value: https://globalsofthub.com
       - key: EXPRESS_API_URL
         value: https://resto-demo-server.onrender.com
       - key: NEXT_PUBLIC_REALTIME_WS_URL
