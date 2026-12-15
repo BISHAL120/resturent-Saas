@@ -1,7 +1,9 @@
 /**
- * SaaS plan catalogue. Billing is manual in this server: no provider is
- * integrated. Plan prices are display-only; subscriptions are activated by
- * the platform operator or by the trial created during workspace signup.
+ * Workspace-level plan limits and subscription status helpers.
+ *
+ * Prices and trial/grace configuration live in the billing module
+ * (`src/modules/billing/plans.ts`). This file only keeps limits shared by
+ * signup and access checks.
  */
 
 export const TRIAL_DAYS = 14
@@ -57,29 +59,34 @@ export function getPlan(id: string | null | undefined): Plan | undefined {
 }
 
 /** Statuses that keep a tenant's staff dashboards open. */
-export const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["trialing", "active"])
+export const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["trial", "active"])
 
 /**
  * Pick the subscription that should gate access. A live `active` row wins,
- * then `trialing`, then the most recent row — a newer `incomplete`/`canceled`
- * row must not shadow an older usable subscription.
+ * then `trial`, then the most recent row — a newer expired/cancelled row must
+ * not shadow an older usable subscription.
  */
 export function pickCurrentSubscription<T extends { status: string }>(
   subscriptions: readonly T[],
 ): T | null {
   return (
     subscriptions.find((s) => s.status === "active") ??
-    subscriptions.find((s) => s.status === "trialing") ??
+    subscriptions.find((s) => s.status === "trial") ??
     subscriptions[0] ??
     null
   )
 }
 
 export function isSubscriptionActive(
-  sub: { status: string; trialEnd?: Date | null } | null | undefined,
+  sub: {
+    status: string
+    trialEnd?: Date | null
+    trialEndsAt?: Date | null
+  } | null | undefined,
   now = new Date(),
 ): boolean {
   if (!sub || !ACTIVE_SUBSCRIPTION_STATUSES.has(sub.status)) return false
-  if (sub.status === "trialing" && sub.trialEnd && sub.trialEnd < now) return false
+  const trialEnd = sub.trialEndsAt ?? sub.trialEnd
+  if (sub.status === "trial" && trialEnd && trialEnd < now) return false
   return true
 }

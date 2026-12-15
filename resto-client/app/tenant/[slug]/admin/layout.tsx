@@ -2,6 +2,7 @@ import { Role } from "@/lib/rbac"
 import { requirePanel } from "@/lib/tenant/server"
 import { StaffRealtimeProvider } from "@/lib/realtime/provider"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
+import { SubscriptionBanner } from "@/components/admin/subscription-banner"
 
 export default async function AdminLayout({
   children,
@@ -14,7 +15,10 @@ export default async function AdminLayout({
   await requirePanel(Role.Admin, slug)
   return (
     <StaffRealtimeProvider>
-      <DashboardShell>{children}</DashboardShell>
+      <DashboardShell>
+        <SubscriptionBanner />
+        {children}
+      </DashboardShell>
     </StaffRealtimeProvider>
   )
 }

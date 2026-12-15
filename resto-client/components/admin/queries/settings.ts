@@ -37,18 +37,3 @@ export function useUpdateOrgSettings() {
     },
   })
 }
-export type OrgBilling = {
-  plan: string | null
-  status: string | null
-  trialEnd: string | null
-  periodEnd: string | null
-  cancelAtPeriodEnd: boolean
-  seats: number | null
-}
-
-export function useOrgBilling() {
-  return useQuery({
-    queryKey: ["admin", "billing"],
-    queryFn: () => apiFetch<OrgBilling>("/api/v1/admin/billing"),
-  })
-}

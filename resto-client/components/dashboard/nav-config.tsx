@@ -46,6 +46,7 @@ export const DASHBOARD_NAV: DashboardNavItem[] = [
   { label: "Branches", section: "System", href: "/admin/branches" },
   { label: "Offers", section: "System", href: "/admin/offers" },
   { label: "Service Requests", section: "System", href: "/admin/service-requests" },
+  { label: "Billing", section: "System", href: "/admin/billing" },
   { label: "Settings", section: "System", href: "/admin/settings" },
 ]
 

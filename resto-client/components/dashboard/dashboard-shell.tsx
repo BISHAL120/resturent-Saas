@@ -220,6 +220,7 @@ const PAGE_TITLES: Record<string, string> = {
   reports: "Reports",
   offers: "Offers",
   "service-requests": "Service requests",
+  billing: "Billing",
   settings: "Settings",
 }
 

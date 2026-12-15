@@ -86,18 +86,18 @@ code.
 `pnpm db:seed` can be run repeatedly: it deletes and recreates only the `demo`
 organisation and its four demo accounts, so other tenants are never touched.
 
-## Online payments
+## Subscription billing
 
-Storefront guests can pay an unpaid order through a hosted provider: BDT orders
-route to UddoktaPay (bKash / Nagad / Rocket) and other currencies to Paddle
-(hosted card checkout). With no provider keys configured, the checkout and
-order-tracking UI is unchanged and staff keep recording payments manually
-through the existing ledger.
+Restaurant owners pay the SaaS subscription fee through a hosted provider: BDT
+owners route to UddoktaPay (one-time checkout per renewal) and other owners to
+Paddle recurring subscriptions. Guest food orders are paid manually by staff
+through the existing cash/card/wallet ledger and never use a hosted gateway.
 
-Provider credentials are server-only and live in `resto-server/.env`. The
-complete setup — architecture, environment variable table, webhook URLs,
-UddoktaPay/Paddle dashboard steps, sandbox testing and the security model — is
-in [PAYMENTS.md](./PAYMENTS.md).
+With no provider keys the demo trial/manual subscription still works and hosted
+checkout returns a clear configuration error. Provider credentials are
+server-only and live in `resto-server/.env`. The complete setup — plans env,
+architecture, webhook URLs and Paddle events, UddoktaPay renewal, sandbox
+testing, gating and the security model — is in [PAYMENTS.md](./PAYMENTS.md).
 
 ## Table QR ordering
 

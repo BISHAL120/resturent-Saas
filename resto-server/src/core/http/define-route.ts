@@ -94,7 +94,12 @@ export function defineRoute<
       applyRateLimit(req, contract as Contract, requestId, clientIp(req))
 
       const ctx = await resolveApiContext(
-        { headers: context.headers, tenantSlug: context.tenantSlug },
+        {
+          headers: context.headers,
+          tenantSlug: context.tenantSlug,
+          method: req.method,
+          path: new URL(req.originalUrl, "http://internal").pathname,
+        },
         contract.auth,
       )
 

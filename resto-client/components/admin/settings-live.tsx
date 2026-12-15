@@ -12,7 +12,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
 import {
-  useOrgBilling,
+  billingStatusLabel,
+  formatBillingDate,
+  planNameFor,
+} from "./billing-format"
+import { useBillingOverview, useBillingPlans } from "./queries/billing"
+import {
   useOrgSettings,
   useUpdateOrgSettings,
 } from "./queries/settings"
@@ -483,15 +488,33 @@ function BranchProfileForm({ branch }: { branch: BranchProfile }) {
 }
 
 function BillingCard() {
-  const billing = useOrgBilling()
+  const billing = useBillingOverview()
+  const plans = useBillingPlans()
   const data = billing.data
+  const subscription = data?.subscription
+  const planName = planNameFor(
+    plans.data,
+    subscription?.planKey ?? data?.access.planKey,
+  )
 
   return (
     <section className="mt-4 max-w-xl rounded-2xl border border-border bg-card p-5">
-      <h2 className="text-sm font-semibold">Plan &amp; billing</h2>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold">Plan &amp; billing</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Plans, checkout and invoices are managed in Billing.
+          </p>
+        </div>
+        <Button variant="outline" size="sm" className="rounded-lg" asChild>
+          <Link href="/admin/billing">Billing</Link>
+        </Button>
+      </div>
       {billing.isError ? (
         <p className="mt-2 text-xs text-destructive">
-          {billing.error instanceof Error ? billing.error.message : "Could not load billing."}
+          {billing.error instanceof Error
+            ? billing.error.message
+            : "Could not load billing."}
         </p>
       ) : !data || billing.isPending ? (
         <p className="mt-2 text-xs text-muted-foreground">Loading…</p>
@@ -499,22 +522,30 @@ function BillingCard() {
         <dl className="mt-3 space-y-1.5 text-sm">
           <div className="flex justify-between">
             <dt className="text-muted-foreground">Plan</dt>
-            <dd className="font-medium capitalize">{data.plan ?? "—"}</dd>
+            <dd className="font-medium">{planName}</dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-muted-foreground">Status</dt>
-            <dd className="font-medium capitalize">{data.status ?? "—"}</dd>
+            <dd className="font-medium">
+              {billingStatusLabel(data.access.status)}
+            </dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-muted-foreground">
-              {data.status === "trialing" ? "Trial ends" : "Renews"}
+              {data.access.status === "trial" ? "Trial ends" : "Renews"}
             </dt>
             <dd className="tabular-nums">
-              {(data.status === "trialing" ? data.trialEnd : data.periodEnd)?.slice(0, 10) ?? "—"}
+              {formatBillingDate(
+                data.access.status === "trial"
+                  ? subscription?.trialEndsAt
+                  : subscription?.currentPeriodEnd,
+              )}
             </dd>
           </div>
-          {data.cancelAtPeriodEnd && (
-            <p className="text-xs text-amber-600">Cancels at the end of this period.</p>
+          {data.access.status === "cancelled" && (
+            <p className="text-xs text-amber-600">
+              Cancels at the end of this period.
+            </p>
           )}
         </dl>
       )}

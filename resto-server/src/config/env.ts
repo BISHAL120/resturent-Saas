@@ -43,9 +43,10 @@ const schema = z.object({
   QR_TOKEN_SECRET: z.string().default(""),
   QR_TOKEN_TTL_DAYS: int(0, 0, 3650),
 
-  // Online payments. Empty values disable the provider; manual/cash ledger
-  // keeps working independently.
+  // SaaS subscription billing. Empty provider values disable that gateway;
+  // the trial/demo subscription keeps working without any keys.
   PAYMENTS_PUBLIC_BASE_URL: z.string().default(""),
+  BILLING_CLIENT_RETURN_URL: z.string().default(""),
   UDDOKTAPAY_BASE_URL: z.string().default(""),
   UDDOKTAPAY_API_KEY: z.string().default(""),
   UDDOKTAPAY_CHECKOUT_PATH: z.string().default("/api/checkout-v2"),
@@ -55,6 +56,34 @@ const schema = z.object({
   PADDLE_ENVIRONMENT: z.enum(["sandbox", "live"]).default("sandbox"),
   PADDLE_TAX_CATEGORY: z.string().default("standard"),
   PADDLE_WEBHOOK_TOLERANCE_SECONDS: int(300, 0, 86_400),
+
+  // Plans. DEMO defaults live in src/modules/billing/plans.ts; every value can
+  // be overridden here or wholesale with BILLING_PLANS_JSON. Amounts are
+  // integer minor units.
+  BILLING_PLANS_JSON: z.string().default(""),
+  BILLING_TRIAL_DAYS: int(14, 0, 365),
+  BILLING_GRACE_DAYS: int(7, 0, 90),
+  BILLING_PLAN_STARTER_MONTHLY_BDT: int(200_000, 0, 100_000_000),
+  BILLING_PLAN_STARTER_MONTHLY_USD: int(2_900, 0, 100_000_000),
+  BILLING_PLAN_STARTER_YEARLY_BDT: int(2_000_000, 0, 100_000_000),
+  BILLING_PLAN_STARTER_YEARLY_USD: int(29_000, 0, 100_000_000),
+  BILLING_PLAN_GROWTH_MONTHLY_BDT: int(400_000, 0, 100_000_000),
+  BILLING_PLAN_GROWTH_MONTHLY_USD: int(7_900, 0, 100_000_000),
+  BILLING_PLAN_GROWTH_YEARLY_BDT: int(4_000_000, 0, 100_000_000),
+  BILLING_PLAN_GROWTH_YEARLY_USD: int(79_000, 0, 100_000_000),
+  BILLING_PLAN_PRO_MONTHLY_BDT: int(700_000, 0, 100_000_000),
+  BILLING_PLAN_PRO_MONTHLY_USD: int(14_900, 0, 100_000_000),
+  BILLING_PLAN_PRO_YEARLY_BDT: int(7_000_000, 0, 100_000_000),
+  BILLING_PLAN_PRO_YEARLY_USD: int(149_000, 0, 100_000_000),
+
+  // Paddle recurring price ids (catalog prices). A plan/interval without one
+  // cannot start a Paddle checkout; BDT still routes to UddoktaPay.
+  PADDLE_PRICE_STARTER_MONTHLY: z.string().default(""),
+  PADDLE_PRICE_STARTER_YEARLY: z.string().default(""),
+  PADDLE_PRICE_GROWTH_MONTHLY: z.string().default(""),
+  PADDLE_PRICE_GROWTH_YEARLY: z.string().default(""),
+  PADDLE_PRICE_PRO_MONTHLY: z.string().default(""),
+  PADDLE_PRICE_PRO_YEARLY: z.string().default(""),
 
   // Realtime WebSocket transport. Enabled by default; set REALTIME_ENABLED=false
   // to disable upgrades and make ticket issuance return 503.

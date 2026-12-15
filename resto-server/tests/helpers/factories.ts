@@ -33,8 +33,11 @@ export async function createTenant(input?: {
   slug?: string
   name?: string
   status?: "active" | "inactive" | "suspended"
-  subscriptionStatus?: "active" | "trialing" | "canceled"
+  subscriptionStatus?: "active" | "trial" | "past_due" | "cancelled" | "expired"
   trialEnd?: Date
+  periodStart?: Date
+  periodEnd?: Date
+  graceEndsAt?: Date
 }): Promise<{ organizationId: string; slug: string; ownerId: string }> {
   const owner = await createUser({ email: "owner-" + randomUUID().slice(0, 8) + "@test.local" })
   const slug = input?.slug ?? "acme-" + randomUUID().slice(0, 6)
@@ -50,16 +53,28 @@ export async function createTenant(input?: {
     },
     select: { id: true, slug: true },
   })
+  const now = new Date()
+  const periodStart = input?.periodStart ?? now
+  const trialEnd = input?.trialEnd ?? new Date(now.getTime() + 7 * 24 * 3600_000)
+  const periodEnd =
+    input?.periodEnd ?? new Date(now.getTime() + 30 * 24 * 3600_000)
+  const graceBase =
+    (input?.subscriptionStatus ?? "active") === "trial" ? trialEnd : periodEnd
   await prisma.subscription.create({
     data: {
-      referenceId: org.id,
-      plan: "Growth",
+      organizationId: org.id,
+      planKey: "growth",
+      interval: "monthly",
       status: input?.subscriptionStatus ?? "active",
-      trialStart: new Date(),
-      trialEnd: input?.trialEnd ?? new Date(Date.now() + 7 * 24 * 3600_000),
-      periodStart: new Date(),
-      periodEnd: new Date(Date.now() + 30 * 24 * 3600_000),
-      updatedAt: new Date(),
+      provider: "manual",
+      currency: "USD",
+      currentPeriodStart: periodStart,
+      currentPeriodEnd: periodEnd,
+      trialEndsAt: trialEnd,
+      graceEndsAt:
+        input?.graceEndsAt ??
+        new Date(graceBase.getTime() + 7 * 24 * 3600_000),
+      updatedAt: now,
     },
   })
   return { organizationId: org.id, slug: org.slug, ownerId: owner.id }
@@ -122,9 +137,18 @@ export async function createSignedInTenant(input?: {
   slug?: string
   roles?: Array<"Admin" | "Manager" | "Waiter" | "Kitchen">
   active?: boolean
-  subscriptionStatus?: "active" | "trialing" | "canceled"
+  subscriptionStatus?: "active" | "trial" | "past_due" | "cancelled" | "expired"
+  trialEnd?: Date
+  periodEnd?: Date
+  graceEndsAt?: Date
 }): Promise<TestTenant> {
-  const tenant = await createTenant({ slug: input?.slug, subscriptionStatus: input?.subscriptionStatus })
+  const tenant = await createTenant({
+    slug: input?.slug,
+    subscriptionStatus: input?.subscriptionStatus,
+    trialEnd: input?.trialEnd,
+    periodEnd: input?.periodEnd,
+    graceEndsAt: input?.graceEndsAt,
+  })
   const roles = input?.roles ?? ["Admin"]
   await addMember(tenant.organizationId, tenant.ownerId, roles, {
     active: input?.active ?? true,

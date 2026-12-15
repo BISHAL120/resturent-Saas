@@ -6,7 +6,7 @@
 import * as React from "react"
 
 import Link from "next/link"
-import { useParams, useSearchParams } from "next/navigation"
+import { useParams } from "next/navigation"
 
 import { EmptyState } from "@/components/dashboard/empty-state"
 import { Badge } from "@/components/ui/badge"
@@ -16,23 +16,15 @@ import {
   deliveryStatusLabel,
   formatDeliveryAddress,
 } from "@/lib/delivery"
-import { PAYMENT_POLL_MAX_MS, paymentBanner } from "@/lib/payments"
 import { GuestRealtime } from "@/lib/realtime/provider"
 import { fulfillmentLabel } from "@/lib/storefront"
 
-import { OnlinePaymentButton } from "./online-payment"
 import {
   useCallWaiter,
-  useOnlinePaymentStatus,
-  usePaymentOptions,
   useSubmitReview,
   useTrackedOrder,
 } from "./queries"
-import {
-  paymentAttemptFor,
-  tokenFor,
-  type SavedPaymentAttempt,
-} from "./storage"
+import { tokenFor } from "./storage"
 
 const CALLS = [
   { type: "water", label: "Water" },
@@ -54,63 +46,14 @@ const STEP_LABELS: Record<string, string> = {
 export function OrderTrack() {
   const params = useParams<{ reference: string }>()
   const reference = params?.reference ?? ""
-  const searchParams = useSearchParams()
-  const paymentParam = searchParams.get("payment")
   const [token, setToken] = React.useState<string | null>(null)
-  const [savedPayment, setSavedPayment] =
-    React.useState<SavedPaymentAttempt | null>(null)
-  const [pollStartedAt, setPollStartedAt] = React.useState<number | null>(null)
-  const [pollExpired, setPollExpired] = React.useState(false)
   const [called, setCalled] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     setToken(tokenFor(reference))
-    setSavedPayment(paymentAttemptFor(reference))
   }, [reference])
 
   const query = useTrackedOrder(reference, token)
-  const paymentOptions = usePaymentOptions()
-  const orderPaymentStatus = query.data?.order.paymentStatus ?? null
-
-  const paymentInFlight =
-    paymentParam === "paid" ||
-    paymentParam === "pending" ||
-    paymentParam === "pending_review"
-
-  React.useEffect(() => {
-    if (!paymentInFlight || !token || orderPaymentStatus === "paid") return
-    const timer = window.setTimeout(() => {
-      setPollStartedAt((current) => current ?? Date.now())
-    }, 0)
-    return () => window.clearTimeout(timer)
-  }, [paymentInFlight, token, orderPaymentStatus])
-
-  React.useEffect(() => {
-    if (pollStartedAt === null) return
-    const remaining = Math.max(
-      0,
-      PAYMENT_POLL_MAX_MS - (Date.now() - pollStartedAt),
-    )
-    const timer = window.setTimeout(() => setPollExpired(true), remaining)
-    return () => window.clearTimeout(timer)
-  }, [pollStartedAt])
-
-  const paymentSignal = paymentParam !== null || orderPaymentStatus === "paid"
-
-  const attempt = useOnlinePaymentStatus({
-    reference,
-    token,
-    attemptId:
-      paymentParam !== null ? (savedPayment?.attemptId ?? null) : null,
-    poll: pollStartedAt !== null && !pollExpired,
-  })
-
-  const banner = paymentBanner({
-    queryParam: paymentParam,
-    orderPaymentStatus,
-    attemptStatus: paymentSignal ? (attempt.data?.status ?? null) : null,
-    pollingExpired: pollExpired,
-  })
 
   const call = useCallWaiter(reference, token)
   const submitReview = useSubmitReview(reference, token)
@@ -151,13 +94,7 @@ export function OrderTrack() {
   const currency = order.currency
   const isDelivery = order.channel === "delivery"
   const deliveryAddress = formatDeliveryAddress(order.deliveryAddress)
-  const onlineAvailable = Boolean(
-    paymentOptions.data?.onlineEnabled && paymentOptions.data?.provider,
-  )
-  const provider = paymentOptions.data?.provider ?? savedPayment?.provider ?? null
-  const payable =
-    order.paymentStatus !== "paid" && order.status !== "cancelled"
-  const showPayCard = payable && onlineAvailable && banner.tone === "none"
+  const paid = order.paymentStatus === "paid"
 
   return (
     <div className="mx-auto max-w-2xl px-4 pb-24 pt-6 space-y-5">
@@ -214,47 +151,21 @@ export function OrderTrack() {
         </section>
       )}
 
-      {banner.tone !== "none" && (
-        <section
-          className={
-            "rounded-2xl border p-4 " +
-            (banner.tone === "success"
-              ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-700"
-              : banner.tone === "error"
-                ? "border-destructive/30 bg-destructive/5 text-destructive"
-                : "border-primary/30 bg-primary/5 text-foreground")
-          }
-        >
-          <p className="text-sm font-semibold">{banner.title}</p>
-          {banner.description && (
-            <p className="mt-1 text-xs opacity-80">{banner.description}</p>
-          )}
-          {banner.canRetry && onlineAvailable && payable && (
-            <OnlinePaymentButton
-              reference={reference}
-              token={token}
-              provider={provider}
-              className="mt-3 rounded-xl"
-            />
-          )}
-        </section>
-      )}
-
-      {showPayCard && (
-        <section className="rounded-2xl border border-border bg-card p-4">
-          <h2 className="text-sm font-semibold">Pay for this order</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            This order is not paid yet. Pay securely online, or settle at the
-            counter.
-          </p>
-          <OnlinePaymentButton
-            reference={reference}
-            token={token}
-            provider={provider}
-            className="mt-3 rounded-xl"
-          />
-        </section>
-      )}
+      <section className="rounded-2xl border border-border bg-card p-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">Payment</h2>
+          <Badge variant="outline" className="capitalize">
+            {paid ? "Paid" : "Payment due"}
+          </Badge>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {paid
+            ? "Payment received. Thank you."
+            : isDelivery
+              ? "Pay cash or card when your order arrives. Staff collect the payment at the door."
+              : "Pay cash or card at the counter when you receive your order."}
+        </p>
+      </section>
 
       <section className="rounded-2xl border border-border bg-card p-4">
         <h2 className="mb-3 text-sm font-semibold">Progress</h2>

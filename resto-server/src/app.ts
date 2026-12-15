@@ -33,9 +33,9 @@ import { workforceRouter } from "@/modules/workforce/workforce.routes"
 import { reportingRouter } from "@/modules/reporting/reporting.routes"
 import { paymentsRouter } from "@/modules/payments/payments.routes"
 import {
-  onlinePaymentsRouter,
-  paymentsPlatformRouter,
-} from "@/modules/payments-online"
+  billingPlatformRouter,
+  billingRouter,
+} from "@/modules/billing"
 import { realtimeRouter } from "@/modules/realtime"
 import { qrTokensRouter } from "@/modules/qr-tokens"
 import { storefrontRouter } from "@/modules/storefront/storefront.routes"
@@ -98,8 +98,8 @@ export function createApp() {
   app.use(workforceRouter)
   app.use(reportingRouter)
   app.use(paymentsRouter)
-  app.use(paymentsPlatformRouter)
-  app.use(onlinePaymentsRouter)
+  app.use(billingRouter)
+  app.use(billingPlatformRouter)
   app.use(realtimeRouter)
   app.use(qrTokensRouter)
   app.use(storefrontRouter)

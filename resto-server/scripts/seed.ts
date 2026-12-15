@@ -469,18 +469,41 @@ async function main(): Promise<void> {
         })
       }
 
+      // Demo billing: an active growth subscription plus one settled manual
+      // invoice so the billing screen has history with zero provider keys.
+      // Amounts are DEMO values, not final prices.
       const periodStart = new Date()
+      const periodEnd = daysFromNow(365)
       await tx.subscription.create({
         data: {
           id: "demo-subscription",
-          referenceId: organization.id,
-          plan: "Growth",
+          organizationId: organization.id,
+          planKey: "growth",
+          interval: "monthly",
           status: "active",
+          provider: "manual",
+          currency: "USD",
+          currentPeriodStart: periodStart,
+          currentPeriodEnd: periodEnd,
+          trialEndsAt: daysFromNow(14),
+          graceEndsAt: daysFromNow(372),
+        },
+      })
+      await tx.subscriptionInvoice.create({
+        data: {
+          id: "demo-subscription-invoice",
+          organizationId: organization.id,
+          subscriptionId: "demo-subscription",
+          planKey: "growth",
+          interval: "monthly",
+          amountMinor: 7_900,
+          currency: "USD",
+          provider: "manual",
+          providerRef: "demo-manual-invoice",
+          status: "paid",
           periodStart,
-          periodEnd: daysFromNow(365),
-          trialStart: periodStart,
-          trialEnd: daysFromNow(14),
-          seats: 25,
+          periodEnd,
+          paidAt: periodStart,
         },
       })
 

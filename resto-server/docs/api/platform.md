@@ -73,7 +73,7 @@ Accept a workspace invitation and receive its roles.
 
 ### GET /api/v1/payments/return/uddoktapay
 
-UddoktaPay GET return target: verify, then redirect to the client order page.
+UddoktaPay GET return target: verify the invoice, then redirect to the billing page.
 
 | Property | Value |
 |---|---|
@@ -97,7 +97,7 @@ UddoktaPay GET return target: verify, then redirect to the client order page.
 
 ### POST /api/v1/payments/return/uddoktapay
 
-UddoktaPay POST return target: verify, then redirect to the client order page.
+UddoktaPay POST return target: verify the invoice, then redirect to the billing page.
 
 | Property | Value |
 |---|---|
@@ -121,7 +121,7 @@ UddoktaPay POST return target: verify, then redirect to the client order page.
 
 ### POST /api/v1/payments/webhooks/paddle
 
-Paddle webhook (raw body, Paddle-Signature verified, idempotent).
+Paddle subscription webhook (raw body, HMAC verified, idempotent).
 
 | Property | Value |
 |---|---|
@@ -150,7 +150,7 @@ Paddle webhook (raw body, Paddle-Signature verified, idempotent).
 
 ### POST /api/v1/payments/webhooks/uddoktapay
 
-UddoktaPay callback (JSON or form). Triggers a server-side verify call; never pays from payload alone.
+UddoktaPay billing callback (JSON or form). Triggers a server-side verify call; never pays from the payload alone.
 
 | Property | Value |
 |---|---|

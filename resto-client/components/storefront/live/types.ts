@@ -242,10 +242,3 @@ export type GuestReservation = {
   note: string | null
   createdAt: string
 }
-
-export type {
-  OnlinePaymentAttempt,
-  OnlinePaymentStatus,
-  PaymentOptions,
-  PaymentProviderId,
-} from "@/lib/payments"

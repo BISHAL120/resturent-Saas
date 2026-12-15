@@ -13,9 +13,11 @@ the existing Prisma schema, tenant model and business behavior.
 - Admin, Manager, Waiter, Kitchen and guest storefront APIs.
 - Menu, floor/tables, orders, KDS, service requests, inventory/recipes, offers,
   customers, employees, finance/reporting, settings and invitations.
-- Payment ledger for cash/card/wallet and refunds, plus optional online
-  checkout: BDT orders route to UddoktaPay, other currencies to Paddle. Verified
-  online payments are captured into the same ledger as `method = online`.
+- Manual payment ledger for cash/card/wallet and refunds. Guest orders are paid
+  manually; they never use a hosted gateway.
+- Owner subscription billing: BDT owners check out through UddoktaPay, other
+  owners through Paddle recurring subscriptions. Plans, invoices, trials,
+  grace and lazy access gating live in `src/modules/billing/`.
 - Audit trail, domain events, idempotency, role checks, member activation,
   subscription gating, rate limits and generated OpenAPI docs.
 
@@ -178,13 +180,17 @@ required.
 | `TENANT_HEADER_SECRET` | when proxy header is enabled | Shared proxy secret |
 | `COOKIE_SECURE` | prod | Must be true in production |
 | `LOG_LEVEL` | no | pino level |
-| `PAYMENTS_PUBLIC_BASE_URL` | no | Public origin for provider callbacks/redirects |
-| `UDDOKTAPAY_BASE_URL` / `UDDOKTAPAY_API_KEY` | no | Enable BDT checkout |
+| `PAYMENTS_PUBLIC_BASE_URL` | no | Public API origin for subscription webhooks/returns |
+| `BILLING_CLIENT_RETURN_URL` | no | Client billing page after an UddoktaPay return |
+| `UDDOKTAPAY_BASE_URL` / `UDDOKTAPAY_API_KEY` | no | Enable BDT subscription checkout |
 | `UDDOKTAPAY_CHECKOUT_PATH` / `UDDOKTAPAY_VERIFY_PATH` | no | Per-installation API paths |
-| `PADDLE_API_KEY` / `PADDLE_WEBHOOK_SECRET` | no | Enable non-BDT checkout/webhooks |
+| `PADDLE_API_KEY` / `PADDLE_WEBHOOK_SECRET` | no | Enable USD subscription checkout/webhooks |
 | `PADDLE_ENVIRONMENT` | no | `sandbox` (default) or `live` |
 | `PADDLE_TAX_CATEGORY` | no | Paddle tax category (default `standard`) |
 | `PADDLE_WEBHOOK_TOLERANCE_SECONDS` | no | Signature clock tolerance (default 300) |
+| `PADDLE_PRICE_*` | no | Catalog recurring price ids per plan/interval |
+| `BILLING_PLANS_JSON` | no | Replace the demo plan catalogue |
+| `BILLING_TRIAL_DAYS` / `BILLING_GRACE_DAYS` | no | Trial and grace defaults |
 
 ## Docker
 

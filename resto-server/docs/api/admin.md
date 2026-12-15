@@ -65,6 +65,120 @@ Read the workspace subscription plan, status and period.
 
 ---
 
+### POST /api/v1/admin/billing/cancel
+
+Cancel the subscription at the end of the current period.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | 10 per 60000 ms |
+
+**Success response**
+
+    {"success":true,"data":{"subscription":{"status":"cancelled"},"access":{"access":"full"}}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
+| 503 | BILLING_PROVIDER_UNAVAILABLE | see [error catalogue](../errors.md) |
+
+---
+
+### POST /api/v1/admin/billing/checkout
+
+Start a hosted subscription checkout (BDT → UddoktaPay, other → Paddle).
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 201 |
+| Rate limit | 20 per 60000 ms |
+
+**Request body** (application/json)
+
+| field | type | required | constraints |
+|---|---|---|---|
+| planKey | string | yes | min 1, max 40 |
+| interval | enum(monthly, yearly) | yes |  |
+| region | enum(BD, GLOBAL) | no |  |
+| currency | enum(BDT, USD) | no |  |
+
+**Example request**
+
+    {"planKey":"growth","interval":"monthly","region":"BD"}
+
+**Success response**
+
+    {"success":true,"data":{"invoiceId":"inv_01HX","planKey":"growth","interval":"monthly","provider":"uddoktapay","checkoutUrl":"https://pay.example.com/...","status":"pending","amountMinor":400000,"currency":"BDT"}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+| 503 | BILLING_PROVIDER_UNAVAILABLE | see [error catalogue](../errors.md) |
+| 500 | INTERNAL | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/billing/plans
+
+List the subscription plans, prices, trial and grace days.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Success response**
+
+    {"success":true,"data":[{"key":"starter","name":"Starter","trialDays":14,"graceDays":7,"prices":{"monthly":{"BDT":{"amountMinor":200000},"USD":{"amountMinor":2900}},"yearly":{"BDT":{"amountMinor":2000000},"USD":{"amountMinor":29000}}}}]}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+
+---
+
+### GET /api/v1/admin/billing/subscription
+
+Read the current subscription, access state and invoice (billing) history.
+
+| Property | Value |
+|---|---|
+| Auth | Admin |
+| Success status | 200 |
+| Rate limit | default |
+
+**Success response**
+
+    {"success":true,"data":{"subscription":{"id":"sub_01HX","planKey":"growth","interval":"monthly","status":"active","provider":"paddle","currentPeriodEnd":"2026-02-01T00:00:00.000Z"},"access":{"status":"active","access":"full","warning":false,"periodEnd":"2026-02-01T00:00:00.000Z","graceEndsAt":null},"invoices":[]}}
+
+**Errors**
+
+| status | code | when |
+|---|---|---|
+| 401 | UNAUTHENTICATED | see [error catalogue](../errors.md) |
+| 403 | FORBIDDEN | see [error catalogue](../errors.md) |
+| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
+
+---
+
 ### GET /api/v1/admin/branches
 
 List the workspace's branches.

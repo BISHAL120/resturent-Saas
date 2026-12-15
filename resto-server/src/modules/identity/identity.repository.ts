@@ -189,17 +189,15 @@ export async function deleteInvitation(
 }
 export function findLatestSubscription(organizationId: string) {
   return prisma.subscription.findFirst({
-    where: { referenceId: organizationId },
+    where: { organizationId },
     orderBy: { createdAt: "desc" },
     select: {
-      plan: true,
+      planKey: true,
       status: true,
-      trialStart: true,
-      trialEnd: true,
-      periodStart: true,
-      periodEnd: true,
-      cancelAtPeriodEnd: true,
-      seats: true,
+      trialEndsAt: true,
+      currentPeriodStart: true,
+      currentPeriodEnd: true,
+      cancelledAt: true,
     },
   })
 }

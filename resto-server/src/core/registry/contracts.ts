@@ -7,7 +7,7 @@ import { contracts as inventoryContracts } from "@/modules/inventory/inventory.c
 import { contracts as offersContracts } from "@/modules/offers/offers.contracts"
 import { contracts as ordersContracts } from "@/modules/orders/orders.contracts"
 import { contracts as paymentsContracts } from "@/modules/payments/payments.contracts"
-import { contracts as onlinePaymentsContracts } from "@/modules/payments-online/contracts"
+import { contracts as billingContracts } from "@/modules/billing/contracts"
 import { contracts as realtimeContracts } from "@/modules/realtime/contracts"
 import { contracts as qrTokenContracts } from "@/modules/qr-tokens/contracts"
 import { contracts as reportingContracts } from "@/modules/reporting/reporting.contracts"
@@ -35,7 +35,7 @@ export const allContracts: readonly Contract[] = [
   ...workforceContracts,
   ...reportingContracts,
   ...paymentsContracts,
-  ...onlinePaymentsContracts,
+  ...billingContracts,
   ...realtimeContracts,
   ...qrTokenContracts,
   ...storefrontContracts,

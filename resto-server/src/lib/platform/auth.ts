@@ -7,7 +7,8 @@
  * URL.
  */
 import { auth } from "@/lib/auth"
-import { isSubscriptionActive, pickCurrentSubscription } from "@/lib/plans"
+import { getSubscriptionAccess, isWriteBlocked } from "@/modules/billing/access"
+import { pickCurrentSubscription } from "@/lib/plans"
 import { prisma } from "@/lib/prisma"
 import { normalizeRoles, type RoleName } from "@/lib/rbac"
 import { AppError } from "@/lib/platform/errors"
@@ -45,6 +46,8 @@ export type AuthRequirement =
 export type ApiRequest = {
   headers: Headers
   tenantSlug: string | null
+  method: string
+  path: string
 }
 
 const PANEL_ROLES: readonly RoleName[] = ["Manager", "Waiter", "Kitchen"]
@@ -75,18 +78,31 @@ export async function loadTenantBySlug(
       subscriptions: {
         orderBy: { createdAt: "desc" },
         take: 5,
-        select: { plan: true, status: true, trialEnd: true, periodEnd: true },
+        select: {
+          planKey: true,
+          status: true,
+          trialEndsAt: true,
+          currentPeriodEnd: true,
+        },
       },
     },
   })
   if (!org || org.deletedAt) return null
+  const current = pickCurrentSubscription(org.subscriptions)
   return {
     id: org.id,
     slug: org.slug,
     name: org.name,
     status: org.status,
     primaryColor: org.primaryColor,
-    subscription: pickCurrentSubscription(org.subscriptions),
+    subscription: current
+      ? {
+          plan: current.planKey,
+          status: current.status,
+          trialEnd: current.trialEndsAt,
+          periodEnd: current.currentPeriodEnd,
+        }
+      : null,
   }
 }
 
@@ -151,11 +167,24 @@ export async function resolveApiContext(
     throw new AppError("FORBIDDEN", "Your role cannot perform this action.")
   }
 
-  if (!roles.includes("Admin") && !isSubscriptionActive(tenant.subscription)) {
-    throw new AppError(
-      "SUBSCRIPTION_INACTIVE",
-      "This workspace's subscription is inactive.",
-    )
+  // Expiry only blocks staff writes. Reads, auth and every billing endpoint
+  // stay open so an owner can always renew; guests are never gated here.
+  const readOnlyAllowed =
+    request.path.startsWith("/api/v1/admin/billing") ||
+    request.path.startsWith("/api/v1/invitations") ||
+    request.path.startsWith("/api/auth") ||
+    request.path.startsWith("/api/v1/auth")
+  const mutation = !["GET", "HEAD", "OPTIONS"].includes(
+    request.method.toUpperCase(),
+  )
+  if (mutation && !readOnlyAllowed) {
+    const access = await getSubscriptionAccess(tenant.id)
+    if (isWriteBlocked(access.access)) {
+      throw new AppError(
+        access.status === "none" ? "SUBSCRIPTION_INACTIVE" : "SUBSCRIPTION_EXPIRED",
+        "This workspace's subscription has expired. Renew it to make changes.",
+      )
+    }
   }
 
   return {
