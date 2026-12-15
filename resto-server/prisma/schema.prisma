@@ -122,8 +122,9 @@ model Organization {
   members     Member[]
   invitations Invitation[]
 
-  // SaaS billing — one row per subscription period
-  subscriptions Subscription[]
+  // SaaS billing — one current subscription row plus its invoice history.
+  subscriptions        Subscription[]
+  subscriptionInvoices SubscriptionInvoice[]
 
   branches         Branch[]
   menuCategories   MenuCategory[]
@@ -135,7 +136,6 @@ model Organization {
   reservations     Reservation[]
   orders           Order[]
   payments         Payment[]
-  paymentAttempts  PaymentAttempt[]
   serviceRequests  ServiceRequest[]
   ingredients      Ingredient[]
   stockMovements   StockMovement[]
@@ -200,43 +200,104 @@ model Invitation {
 // SAAS BILLING & SUBSCRIPTIONS
 // ──────────────────────────────────────────────────────────────────────────
 
-enum Packages {
-  Starter
-  Growth
-  Pro
-}
-
 enum SubscriptionStatus {
-  trialing
+  trial
   active
   past_due
-  canceled
-  incomplete
-  unpaid
+  cancelled
+  expired
 }
 
+enum BillingInterval {
+  monthly
+  yearly
+}
+
+enum SubscriptionInvoiceStatus {
+  pending
+  paid
+  failed
+  refunded
+}
+
+// One row per organization. Renewing a paid period extends currentPeriodEnd;
+// invoice history lives in SubscriptionInvoice. `provider` is "uddoktapay",
+// "paddle" or "manual" (manual is used by demos and offline activation).
 model Subscription {
-  id                   String             @id @default(cuid())
-  plan                 Packages
-  referenceId          String
-  stripeCustomerId     String?
-  stripeSubscriptionId String?            @unique
-  status               SubscriptionStatus @default(incomplete)
-  periodStart          DateTime?
-  periodEnd            DateTime?
-  trialStart           DateTime?
-  trialEnd             DateTime?
-  cancelAtPeriodEnd    Boolean            @default(false)
-  seats                Int?
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
+  id                      String             @id @default(cuid())
+  organizationId          String
+  planKey                 String
+  interval                BillingInterval    @default(monthly)
+  status                  SubscriptionStatus @default(trial)
+  provider                String?
+  providerSubscriptionRef String?
+  currency                CurrencyType       @default(USD)
+  currentPeriodStart      DateTime?
+  currentPeriodEnd        DateTime?
+  trialEndsAt             DateTime?
+  graceEndsAt             DateTime?
+  cancelledAt             DateTime?
+  createdAt               DateTime           @default(now())
+  updatedAt               DateTime           @updatedAt
 
-  organization Organization @relation(fields: [referenceId], references: [id], onDelete: Cascade)
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoices     SubscriptionInvoice[]
 
-  @@index([referenceId])
+  // Postgres keeps NULLs distinct, so trial/manual rows without a provider
+  // subscription reference can coexist.
+  @@unique([provider, providerSubscriptionRef])
+  @@index([organizationId])
+  @@index([status, currentPeriodEnd])
   @@map("Subscription")
 }
 
+// One hosted checkout / provider transaction. Created pending when the owner
+// starts checkout and only flipped to paid by a verified webhook/verify call.
+model SubscriptionInvoice {
+  id             String                    @id @default(cuid())
+  organizationId String
+  subscriptionId String?
+  planKey        String
+  interval       BillingInterval
+  amountMinor    Int
+  currency       CurrencyType
+  provider       String?
+  providerRef    String?
+  checkoutUrl    String?
+  status         SubscriptionInvoiceStatus @default(pending)
+  periodStart    DateTime?
+  periodEnd      DateTime?
+  paidAt         DateTime?
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, providerRef])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, status])
+  @@map("SubscriptionInvoice")
+}
+
+// Raw provider webhook records, deduplicated by (provider, eventId).
+model SubscriptionEvent {
+  id             String   @id @default(cuid())
+  provider       String
+  eventId        String
+  eventType      String
+  organizationId String?
+  subscriptionId String?
+  invoiceId      String?
+  payload        Json
+  result         String
+  processedAt    DateTime @default(now())
+
+  @@unique([provider, eventId])
+  @@index([organizationId])
+  @@index([invoiceId])
+  @@map("SubscriptionEvent")
+}
 
 // ──────────────────────────────────────────────────────────────────────────
 // RESTAURANT DOMAIN
@@ -299,15 +360,6 @@ enum PaymentMethod {
   card
   wallet
   online
-}
-
-enum PaymentAttemptStatus {
-  pending
-  paid
-  failed
-  cancelled
-  refunded
-  pending_review
 }
 
 enum PaymentRecordStatus {
@@ -380,35 +432,35 @@ enum ReviewStatus {
 }
 
 model Branch {
-  id                 String       @id @default(cuid())
-  organizationId     String
-  name               String
-  description        String?
-  address            String?
-  phone              String?
-  email              String?
-  logoUrl            String?
-  bannerUrl          String?
-  openingHours       Json         @default("{}")
-  socialLinks        Json         @default("{}")
-  timezone           String       @default("UTC")
-  currency           CurrencyType @default(USD)
-  taxRateBps         Int          @default(0)
-  serviceChargeBps   Int          @default(0)
-  acceptingOrders    Boolean      @default(true)
-  etaOverrideMinutes Int?
-  notice             String?
-  noticeUntil        DateTime?
+  id                     String       @id @default(cuid())
+  organizationId         String
+  name                   String
+  description            String?
+  address                String?
+  phone                  String?
+  email                  String?
+  logoUrl                String?
+  bannerUrl              String?
+  openingHours           Json         @default("{}")
+  socialLinks            Json         @default("{}")
+  timezone               String       @default("UTC")
+  currency               CurrencyType @default(USD)
+  taxRateBps             Int          @default(0)
+  serviceChargeBps       Int          @default(0)
+  acceptingOrders        Boolean      @default(true)
+  etaOverrideMinutes     Int?
+  notice                 String?
+  noticeUntil            DateTime?
   // Delivery is opt-in per branch. Fees are integer minor units; the fee is
   // waived when the food subtotal reaches deliveryFreeAboveMinor (when set).
-  deliveryEnabled        Boolean   @default(false)
-  deliveryFeeMinor       Int       @default(0)
+  deliveryEnabled        Boolean      @default(false)
+  deliveryFeeMinor       Int          @default(0)
   deliveryFreeAboveMinor Int?
-  deliveryMinOrderMinor  Int       @default(0)
+  deliveryMinOrderMinor  Int          @default(0)
   deliveryEtaMinutes     Int?
-  status                 StatusType @default(active)
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @updatedAt
+  status                 StatusType   @default(active)
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
 
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   reviews      Review[]
@@ -520,7 +572,7 @@ model Table {
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
-  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   sessions     TableSession[]
   reservations Reservation[]
 
@@ -541,8 +593,8 @@ model TableSession {
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  table        Table        @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  table        Table         @relation(fields: [tableId], references: [id], onDelete: Cascade)
   orders       Order[]
   reservations Reservation[]
 
@@ -587,28 +639,28 @@ model Reservation {
 }
 
 model Order {
-  id                 String        @id @default(cuid())
-  organizationId     String
-  branchId           String
-  publicReference    String
-  channel            OrderChannel  @default(dine_in)
-  status             OrderStatus   @default(draft)
-  paymentStatus      PaymentStatus @default(unpaid)
-  tableSessionId     String?
-  customerId         String?
-  createdById        String?
-  guestName          String?
-  guestPhone         String?
-  guestTokenHash     String?
-  note               String?
-  subtotalMinor      Int           @default(0)
-  taxMinor           Int           @default(0)
-  serviceChargeMinor Int           @default(0)
-  tipMinor           Int           @default(0)
-  discountMinor      Int           @default(0)
-  deliveryFeeMinor   Int           @default(0)
-  totalMinor         Int           @default(0)
-  currency           CurrencyType  @default(USD)
+  id                       String          @id @default(cuid())
+  organizationId           String
+  branchId                 String
+  publicReference          String
+  channel                  OrderChannel    @default(dine_in)
+  status                   OrderStatus     @default(draft)
+  paymentStatus            PaymentStatus   @default(unpaid)
+  tableSessionId           String?
+  customerId               String?
+  createdById              String?
+  guestName                String?
+  guestPhone               String?
+  guestTokenHash           String?
+  note                     String?
+  subtotalMinor            Int             @default(0)
+  taxMinor                 Int             @default(0)
+  serviceChargeMinor       Int             @default(0)
+  tipMinor                 Int             @default(0)
+  discountMinor            Int             @default(0)
+  deliveryFeeMinor         Int             @default(0)
+  totalMinor               Int             @default(0)
+  currency                 CurrencyType    @default(USD)
   // Delivery fulfilment. Address shape: line1, line2?, area, city, postcode?,
   // landmark?. The fee is snapshotted here so receipts never reprice.
   deliveryAddress          Json?
@@ -618,23 +670,22 @@ model Order {
   deliveryAssignedAt       DateTime?
   deliveryOutForDeliveryAt DateTime?
   deliveryDeliveredAt      DateTime?
-  placedAt           DateTime      @default(now())
-  acceptedAt         DateTime?
-  readyAt            DateTime?
-  servedAt           DateTime?
-  completedAt        DateTime?
-  cancelledAt        DateTime?
-  cancelReason       String?
-  version            Int           @default(1)
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  placedAt                 DateTime        @default(now())
+  acceptedAt               DateTime?
+  readyAt                  DateTime?
+  servedAt                 DateTime?
+  completedAt              DateTime?
+  cancelledAt              DateTime?
+  cancelReason             String?
+  version                  Int             @default(1)
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
 
   organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   tableSession     TableSession?     @relation(fields: [tableSessionId], references: [id], onDelete: SetNull)
   customer         Customer?         @relation(fields: [customerId], references: [id], onDelete: SetNull)
   items            OrderItem[]
   payments         Payment[]
-  paymentAttempts  PaymentAttempt[]
   offerRedemptions OfferRedemption[]
   review           Review?
 
@@ -696,56 +747,6 @@ model Payment {
   @@index([organizationId, orderId])
   @@index([organizationId, createdAt])
   @@map("Payment")
-}
-
-// Online checkout attempts. The provider reference is nullable because some
-// providers only return it after the guest is redirected back.
-model PaymentAttempt {
-  id             String               @id @default(cuid())
-  organizationId String
-  orderId        String
-  provider       String
-  providerRef    String?
-  status         PaymentAttemptStatus @default(pending)
-  amountMinor    Int
-  currency       CurrencyType
-  checkoutUrl    String?
-  customerEmail  String?
-  customerName   String?
-  metadata       Json                 @default("{}")
-  expiresAt      DateTime?
-  paidAt         DateTime?
-  createdAt      DateTime             @default(now())
-  updatedAt      DateTime             @updatedAt
-
-  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  order        Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  events       PaymentEvent[]
-
-  // Postgres keeps NULLs distinct, so pending attempts without a provider
-  // reference may coexist until the provider assigns one.
-  @@unique([provider, providerRef])
-  @@index([organizationId, orderId])
-  @@index([organizationId, status])
-  @@map("PaymentAttempt")
-}
-
-// Raw provider webhook/callback records, deduplicated by (provider, eventId).
-model PaymentEvent {
-  id          String   @id @default(cuid())
-  provider    String
-  eventId     String
-  eventType   String
-  attemptId   String?
-  payload     Json
-  processedAt DateTime @default(now())
-  result      String
-
-  attempt PaymentAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
-
-  @@unique([provider, eventId])
-  @@index([attemptId])
-  @@map("PaymentEvent")
 }
 
 model ServiceRequest {

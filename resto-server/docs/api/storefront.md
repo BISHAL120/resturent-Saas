@@ -219,84 +219,6 @@ Track a guest order with its tracking token.
 
 ---
 
-### POST /api/v1/storefront/orders/[reference]/payments/online
-
-Start (or reuse) an online checkout for the order's outstanding balance.
-
-| Property | Value |
-|---|---|
-| Auth | Guest (tenant host, no session) |
-| Success status | 201 |
-| Rate limit | 20 per 60000 ms |
-
-**Headers**
-
-| header | requirement |
-|---|---|
-| x-order-token | required; the token returned at order creation |
-
-**Path parameters**
-
-| field | type | required | constraints |
-|---|---|---|---|
-| reference | string | yes | min 1, max 40 |
-
-**Example request**
-
-    {"name":"A Guest","email":"guest@example.com"}
-
-**Success response**
-
-    {"success":true,"data":{"attemptId":"pat_01HX","provider":"paddle","checkoutUrl":"https://pay.paddle.io/...","status":"pending","amountMinor":2165,"currency":"USD","paidAt":null}}
-
-**Errors**
-
-| status | code | when |
-|---|---|---|
-| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
-| 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
-| 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
-| 422 | PAYMENT_PROVIDER_UNAVAILABLE | see [error catalogue](../errors.md) |
-
----
-
-### GET /api/v1/storefront/orders/[reference]/payments/online/[attemptId]
-
-Read an online payment attempt; UddoktaPay attempts are verified server-side.
-
-| Property | Value |
-|---|---|
-| Auth | Guest (tenant host, no session) |
-| Success status | 200 |
-| Rate limit | default |
-
-**Headers**
-
-| header | requirement |
-|---|---|
-| x-order-token | required; the token returned at order creation |
-
-**Path parameters**
-
-| field | type | required | constraints |
-|---|---|---|---|
-| reference | string | yes | min 1, max 40 |
-| attemptId | string | yes | min 1, max 64 |
-
-**Success response**
-
-    {"success":true,"data":{"attemptId":"pat_01HX","provider":"uddoktapay","checkoutUrl":"https://pay.example.com/...","status":"pending","amountMinor":10000,"currency":"BDT","paidAt":null}}
-
-**Errors**
-
-| status | code | when |
-|---|---|---|
-| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 404 | NOT_FOUND | see [error catalogue](../errors.md) |
-
----
-
 ### POST /api/v1/storefront/orders/[reference]/review
 
 Leave one review for a completed guest order.
@@ -392,29 +314,6 @@ Call the waiter for water, the bill, assistance or cutlery.
 | 400 | VALIDATION_ERROR | see [error catalogue](../errors.md) |
 | 404 | NOT_FOUND | see [error catalogue](../errors.md) |
 | 429 | RATE_LIMITED | see [error catalogue](../errors.md) |
-
----
-
-### GET /api/v1/storefront/payment-options
-
-Read whether online payment is available for the storefront branch currency.
-
-| Property | Value |
-|---|---|
-| Auth | Guest (tenant host, no session) |
-| Success status | 200 |
-| Rate limit | default |
-
-**Success response**
-
-    {"success":true,"data":{"onlineEnabled":true,"provider":"paddle","currency":"USD"}}
-
-**Errors**
-
-| status | code | when |
-|---|---|---|
-| 404 | TENANT_NOT_FOUND | see [error catalogue](../errors.md) |
-| 409 | STATE_CONFLICT | see [error catalogue](../errors.md) |
 
 ---
 

@@ -58,6 +58,137 @@
         }
       }
     },
+    "/api/v1/admin/billing/cancel": {
+      "post": {
+        "summary": "Cancel the subscription at the end of the current period.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/billing/checkout": {
+      "post": {
+        "summary": "Start a hosted subscription checkout (BDT → UddoktaPay, other → Paddle).",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "planKey": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "interval": {
+                    "type": "string",
+                    "enum": [
+                      "monthly",
+                      "yearly"
+                    ]
+                  },
+                  "region": {
+                    "type": "string",
+                    "enum": [
+                      "BD",
+                      "GLOBAL"
+                    ]
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "BDT",
+                      "USD"
+                    ]
+                  }
+                },
+                "required": [
+                  "planKey",
+                  "interval"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/billing/plans": {
+      "get": {
+        "summary": "List the subscription plans, prices, trial and grace days.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/billing/subscription": {
+      "get": {
+        "summary": "Read the current subscription, access state and invoice (billing) history.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/branches": {
       "get": {
         "summary": "List the workspace's branches.",
@@ -3636,7 +3767,7 @@
     },
     "/api/v1/payments/return/uddoktapay": {
       "get": {
-        "summary": "UddoktaPay GET return target: verify, then redirect to the client order page.",
+        "summary": "UddoktaPay GET return target: verify the invoice, then redirect to the billing page.",
         "security": [],
         "responses": {
           "200": {
@@ -3652,7 +3783,7 @@
         }
       },
       "post": {
-        "summary": "UddoktaPay POST return target: verify, then redirect to the client order page.",
+        "summary": "UddoktaPay POST return target: verify the invoice, then redirect to the billing page.",
         "security": [],
         "responses": {
           "200": {
@@ -3670,7 +3801,7 @@
     },
     "/api/v1/payments/webhooks/paddle": {
       "post": {
-        "summary": "Paddle webhook (raw body, Paddle-Signature verified, idempotent).",
+        "summary": "Paddle subscription webhook (raw body, HMAC verified, idempotent).",
         "security": [],
         "responses": {
           "200": {
@@ -3688,7 +3819,7 @@
     },
     "/api/v1/payments/webhooks/uddoktapay": {
       "post": {
-        "summary": "UddoktaPay callback (JSON or form). Triggers a server-side verify call; never pays from payload alone.",
+        "summary": "UddoktaPay billing callback (JSON or form). Triggers a server-side verify call; never pays from the payload alone.",
         "security": [],
         "responses": {
           "200": {
@@ -4239,42 +4370,6 @@
         }
       }
     },
-    "/api/v1/storefront/orders/{reference}/payments/online": {
-      "post": {
-        "summary": "Start (or reuse) an online checkout for the order's outstanding balance.",
-        "security": [],
-        "responses": {
-          "201": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/storefront/orders/{reference}/payments/online/{attemptId}": {
-      "get": {
-        "summary": "Read an online payment attempt; UddoktaPay attempts are verified server-side.",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/storefront/orders/{reference}/review": {
       "post": {
         "summary": "Leave one review for a completed guest order.",
@@ -4364,24 +4459,6 @@
                   "type"
                 ],
                 "additionalProperties": false
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/storefront/payment-options": {
-      "get": {
-        "summary": "Read whether online payment is available for the storefront branch currency.",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
               }
             }
           }

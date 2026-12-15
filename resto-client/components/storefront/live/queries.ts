@@ -8,10 +8,6 @@ import {
 } from "@tanstack/react-query"
 
 import { apiFetch } from "@/lib/api/client"
-import {
-  PAYMENT_POLL_INTERVAL_MS,
-  isPaymentStatusTerminal,
-} from "@/lib/payments"
 import { usePollingInterval } from "@/lib/realtime/store"
 
 import type {
@@ -24,8 +20,6 @@ import type {
   GuestProfileSummary,
   GuestQuote,
   GuestReviewSummary,
-  OnlinePaymentAttempt,
-  PaymentOptions,
   PlacedOrder,
   TrackedOrder,
 } from "./types"
@@ -47,9 +41,6 @@ export const guestKeys = {
   loyalty: (visitorId: string) => ["guest", "loyalty", visitorId] as const,
   reviews: ["guest", "reviews"] as const,
   history: (visitorId: string) => ["guest", "history", visitorId] as const,
-  paymentOptions: ["guest", "payment-options"] as const,
-  paymentAttempt: (reference: string, attemptId: string) =>
-    ["guest", "payment-attempt", reference, attemptId] as const,
 }
 
 export function useGuestMenu() {
@@ -141,64 +132,6 @@ export function usePlaceOrder() {
         json: body,
       })
     },
-  })
-}
-
-export function usePaymentOptions() {
-  return useQuery({
-    queryKey: guestKeys.paymentOptions,
-    queryFn: () =>
-      apiFetch<PaymentOptions>("/api/v1/storefront/payment-options"),
-    staleTime: 30_000,
-  })
-}
-
-export function useStartOnlinePayment() {
-  return useMutation({
-    mutationFn: (input: {
-      reference: string
-      token: string
-      customer?: { name?: string; email?: string; phone?: string }
-    }) =>
-      apiFetch<OnlinePaymentAttempt>(
-        "/api/v1/storefront/orders/" +
-          encodeURIComponent(input.reference) +
-          "/payments/online",
-        {
-          method: "POST",
-          headers: { "x-order-token": input.token },
-          json: input.customer ?? {},
-        },
-      ),
-  })
-}
-
-export function useOnlinePaymentStatus(input: {
-  reference: string
-  token: string | null
-  attemptId: string | null
-  poll?: boolean
-}) {
-  return useQuery({
-    queryKey: guestKeys.paymentAttempt(
-      input.reference,
-      input.attemptId ?? "none",
-    ),
-    queryFn: () =>
-      apiFetch<OnlinePaymentAttempt>(
-        "/api/v1/storefront/orders/" +
-          encodeURIComponent(input.reference) +
-          "/payments/online/" +
-          encodeURIComponent(input.attemptId ?? ""),
-        { headers: { "x-order-token": input.token ?? "" } },
-      ),
-    enabled: Boolean(input.reference && input.token && input.attemptId),
-    refetchInterval: (query) => {
-      if (!input.poll) return false
-      if (isPaymentStatusTerminal(query.state.data?.status)) return false
-      return PAYMENT_POLL_INTERVAL_MS
-    },
-    staleTime: 0,
   })
 }
 

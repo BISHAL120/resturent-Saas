@@ -8,11 +8,9 @@ import * as React from "react"
 
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { extractErrorMessage } from "@/lib/api/client"
 import { cartLines } from "@/lib/cart"
 import {
   EMPTY_DELIVERY_ADDRESS,
@@ -21,7 +19,7 @@ import {
   type DeliveryAddressInput,
 } from "@/lib/delivery"
 import { formatMoney } from "@/lib/format"
-import { providerHint, providerOptionLabel } from "@/lib/payments"
+import { guestPaymentCopy } from "@/lib/guest-payment"
 import { currentTenantSlug, readTableBinding } from "@/lib/table-binding"
 
 import { clearCart, useCart } from "./cart-store"
@@ -29,11 +27,9 @@ import {
   useGuestBranch,
   useGuestLoyalty,
   useGuestQuote,
-  usePaymentOptions,
   usePlaceOrder,
-  useStartOnlinePayment,
 } from "./queries"
-import { saveOrder, savePaymentAttempt } from "./storage"
+import { saveOrder } from "./storage"
 import { useGuestVisitor } from "./visitor"
 
 export function CheckoutView() {
@@ -87,11 +83,6 @@ export function CheckoutView() {
     fulfillment,
   )
   const place = usePlaceOrder()
-  const paymentOptions = usePaymentOptions()
-  const startPayment = useStartOnlinePayment()
-  const [paymentMethod, setPaymentMethod] = React.useState<"counter" | "online">(
-    "counter",
-  )
 
   const [name, setName] = React.useState("")
   const [phone, setPhone] = React.useState("")
@@ -114,10 +105,7 @@ export function CheckoutView() {
   }
 
   const currency = quote.data?.currency ?? "USD"
-  const onlineAvailable = Boolean(
-    paymentOptions.data?.onlineEnabled && paymentOptions.data?.provider,
-  )
-  const payingOnline = onlineAvailable && paymentMethod === "online"
+  const paymentCopy = guestPaymentCopy(fulfillment)
   const isTakeaway = fulfillment === "takeaway"
   const isDelivery = fulfillment === "delivery"
   const requiresContact = isTakeaway || isDelivery
@@ -224,44 +212,6 @@ export function CheckoutView() {
                   currency: data.order.currency,
                 })
                 clearCart()
-
-                if (payingOnline) {
-                  const customer = {
-                    ...(name.trim() ? { name: name.trim() } : {}),
-                    ...(email.trim() ? { email: email.trim() } : {}),
-                    ...(phone.trim() ? { phone: phone.trim() } : {}),
-                  }
-                  startPayment.mutate(
-                    {
-                      reference,
-                      token: data.trackingToken,
-                      ...(Object.keys(customer).length ? { customer } : {}),
-                    },
-                    {
-                      onSuccess: (attempt) => {
-                        savePaymentAttempt({
-                          reference,
-                          attemptId: attempt.attemptId,
-                          provider: attempt.provider,
-                        })
-                        if (!attempt.checkoutUrl) {
-                          toast.error(
-                            "The payment provider did not return a checkout link. You can retry from your order.",
-                          )
-                          router.push("/orders/" + reference)
-                          return
-                        }
-                        window.location.assign(attempt.checkoutUrl)
-                      },
-                      onError: (error) => {
-                        toast.error(extractErrorMessage(error))
-                        router.push("/orders/" + reference)
-                      },
-                    },
-                  )
-                  return
-                }
-
                 router.push("/orders/" + reference)
               },
             },
@@ -540,48 +490,13 @@ export function CheckoutView() {
           </div>
         </div>
 
-        {onlineAvailable && (
-          <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
-            <h2 className="text-sm font-semibold">Payment</h2>
-            <label className="flex cursor-pointer items-start gap-3 text-sm">
-              <input
-                type="radio"
-                name="payment-method"
-                className="mt-0.5"
-                checked={paymentMethod === "counter"}
-                onChange={() => setPaymentMethod("counter")}
-              />
-              <span>
-                <span className="font-medium">Pay at counter</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">
-                  Cash or card when you receive your order.
-                </span>
-              </span>
-            </label>
-            <label className="flex cursor-pointer items-start gap-3 text-sm">
-              <input
-                type="radio"
-                name="payment-method"
-                className="mt-0.5"
-                checked={paymentMethod === "online"}
-                onChange={() => setPaymentMethod("online")}
-              />
-              <span>
-                <span className="font-medium">
-                  {providerOptionLabel(paymentOptions.data?.provider)}
-                </span>
-                {providerHint(paymentOptions.data?.provider) && (
-                  <span className="mt-0.5 block text-xs text-muted-foreground">
-                    {providerHint(paymentOptions.data?.provider)}
-                  </span>
-                )}
-                <span className="mt-0.5 block text-xs text-muted-foreground">
-                  You will be redirected to the secure payment page.
-                </span>
-              </span>
-            </label>
-          </div>
-        )}
+        <div className="space-y-2 rounded-2xl border border-border bg-card p-4">
+          <h2 className="text-sm font-semibold">Payment</h2>
+          <p className="text-sm font-medium">{paymentCopy.title}</p>
+          <p className="text-xs text-muted-foreground">
+            {paymentCopy.description}
+          </p>
+        </div>
 
         {place.isError && (
           <p className="text-sm text-destructive">
@@ -595,20 +510,13 @@ export function CheckoutView() {
           className="w-full rounded-xl"
           disabled={
             place.isPending ||
-            startPayment.isPending ||
             missingTable ||
             missingContact ||
             missingAddress ||
             belowDeliveryMinimum
           }
         >
-          {place.isPending
-            ? "Placing order…"
-            : startPayment.isPending
-              ? "Opening payment…"
-              : payingOnline
-                ? "Place order & pay"
-                : "Place order"}
+          {place.isPending ? "Placing order…" : "Place order"}
         </Button>
       </form>
     </div>

@@ -149,13 +149,18 @@ export type BillingDto = {
 
 export async function getBilling(ctx: ApiContext): Promise<BillingDto> {
   const subscription = await findLatestSubscription(ctx.tenant.id)
+  const now = new Date()
   return {
-    plan: subscription?.plan ?? null,
+    plan: subscription?.planKey ?? null,
     status: subscription?.status ?? null,
-    trialEnd: subscription?.trialEnd ?? null,
-    periodEnd: subscription?.periodEnd ?? null,
-    cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
-    seats: subscription?.seats ?? null,
+    trialEnd: subscription?.trialEndsAt ?? null,
+    periodEnd: subscription?.currentPeriodEnd ?? null,
+    cancelAtPeriodEnd: Boolean(
+      subscription?.cancelledAt &&
+        (!subscription.currentPeriodEnd ||
+          subscription.currentPeriodEnd.getTime() > now.getTime()),
+    ),
+    seats: null,
   }
 }
 

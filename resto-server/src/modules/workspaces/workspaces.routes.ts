@@ -8,7 +8,13 @@ import { fromNodeHeaders } from "better-auth/node"
 import { logger } from "@/core/logging/logger"
 import { requestIdOf } from "@/core/http/request-context"
 import { auth } from "@/lib/auth"
-import { ORGANIZATION_LIMIT, TRIAL_DAYS } from "@/lib/plans"
+import { ORGANIZATION_LIMIT } from "@/lib/plans"
+import {
+  graceDaysFor,
+  normalizePlanKey,
+  trialDaysFor,
+} from "@/modules/billing/plans"
+import { addDays } from "@/modules/billing/periods"
 import { prisma } from "@/lib/prisma"
 import { Role } from "@/lib/rbac"
 import {
@@ -197,7 +203,7 @@ async function createWorkspace(req: Request, res: ExpressResponse): Promise<void
         subscriptions: {
           orderBy: { createdAt: "desc" },
           take: 1,
-          select: { plan: true, status: true, trialEnd: true },
+          select: { planKey: true, status: true, trialEndsAt: true },
         },
       },
     })
@@ -213,7 +219,7 @@ async function createWorkspace(req: Request, res: ExpressResponse): Promise<void
             created: false,
             workspace: workspacePayload(
               existing,
-              existing.subscriptions[0]?.trialEnd?.toISOString() ?? null,
+              existing.subscriptions[0]?.trialEndsAt?.toISOString() ?? null,
             ),
             oneTimeToken,
           },
@@ -286,9 +292,9 @@ async function createWorkspace(req: Request, res: ExpressResponse): Promise<void
     }
 
     const trialStart = new Date()
-    const trialEnd = new Date(
-      trialStart.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000,
-    )
+    const planKey = normalizePlanKey(data.plan)
+    const trialEnd = addDays(trialStart, trialDaysFor(planKey))
+    const graceEndsAt = addDays(trialEnd, graceDaysFor(planKey))
 
     const org = await prisma.$transaction(
       async (tx) => {
@@ -323,13 +329,14 @@ async function createWorkspace(req: Request, res: ExpressResponse): Promise<void
 
         await tx.subscription.create({
           data: {
-            referenceId: created.id,
-            plan: data.plan,
-            status: "trialing",
-            trialStart,
-            trialEnd,
-            periodStart: trialStart,
-            periodEnd: trialEnd,
+            organizationId: created.id,
+            planKey,
+            interval: "monthly",
+            status: "trial",
+            trialEndsAt: trialEnd,
+            currentPeriodStart: trialStart,
+            currentPeriodEnd: trialEnd,
+            graceEndsAt,
           },
         })
 
