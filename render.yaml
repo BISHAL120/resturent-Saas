@@ -15,7 +15,7 @@ services:
     runtime: node
     plan: free
     rootDir: resto-server
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    buildCommand: pnpm install --frozen-lockfile && pnpm build
     startCommand: pnpm db:deploy && pnpm db:seed && pnpm start
     healthCheckPath: /api/health
     envVars:
@@ -53,7 +53,7 @@ services:
     runtime: node
     plan: free
     rootDir: resto-client
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    buildCommand: pnpm install --frozen-lockfile && pnpm build
     startCommand: pnpm start
     envVars:
       - key: NODE_ENV
