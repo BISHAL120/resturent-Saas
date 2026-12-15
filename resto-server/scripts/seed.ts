@@ -405,8 +405,11 @@ async function main(): Promise<void> {
     async (tx) => {
       // 1. Remove the previous demo tenant. OrderItem rows go with their Order
       //    (Cascade); nothing outside the demo tenant is touched.
-      const existing = await tx.organization.findUnique({
-        where: { slug: DEMO_SLUG },
+      // Match by slug OR the fixed demo id: if DEMO_SLUG changed since the
+      // last seed, the old org still holds id "demo-org" under the old slug
+      // and recreating it would hit a unique-constraint crash (P2002).
+      const existing = await tx.organization.findFirst({
+        where: { OR: [{ slug: DEMO_SLUG }, { id: "demo-org" }] },
         select: { id: true },
       })
       if (existing) {
